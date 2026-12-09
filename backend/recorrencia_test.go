@@ -457,3 +457,36 @@ func TestRecorrenciaDeMeioDesativadoEncerra(t *testing.T) {
 		t.Error("a recorrencia foi encerrada junto")
 	}
 }
+
+// RC-T21 (bug): mover a data da ponta (editando ou confirmando o previsto em outro dia) nao pode matar a recorrencia. A chave do lancamento
+// leva a data; o item guardava a data antiga, a rotina nao achava a ponta e removia a recorrencia (R12), sem copia nova.
+func TestRecorrenciaPontaMovidaDeDiaContinua(t *testing.T) {
+	casos := map[string]func(t *testing.T, ponta doc){
+		"editar a data": func(t *testing.T, ponta doc) {
+			c, _ := chamar(t, "own", "PUT", "spaces/s1/tx/"+ponta["id"].(string), map[string]string{"de": ponta["dataEvento"].(string)}, `{"dataEvento":"2026-03-08T10:00:00.000Z"}`)
+			esperar(t, "editar a data da ponta", c, 200)
+		},
+		"confirmar em outro dia": func(t *testing.T, ponta doc) {
+			relogioEm(t, 2026, 3, 8, 15, 0)
+			c, _ := chamar(t, "own", "POST", "spaces/s1/tx/"+ponta["id"].(string)+"/confirmar", map[string]string{"de": ponta["dataEvento"].(string)},
+				`{"valor":900,"dataEvento":"2026-03-08T10:00:00.000Z","status":"PAGO"}`)
+			esperar(t, "confirmar a ponta", c, 200)
+		},
+	}
+	for nome, mover := range casos {
+		t.Run(nome, func(t *testing.T) {
+			f := cenario(t)
+			primeiro := criarColegio(t, "1") // 10/02 e a ponta de 10/03
+			mover(t, copiasDe(t, f, "Colegio", true)[1])
+			relogioEm(t, 2026, 3, 10, 15, 0)
+			rodarRotina(t)
+			if itemRecorrencia(t, f, primeiro) == nil {
+				t.Fatal("a recorrencia foi removida porque a ponta mudou de dia")
+			}
+			l := copiasDe(t, f, "Colegio", true)
+			if len(l) != 3 || l[2]["dataEvento"] != "2026-04-10T10:00:00.000Z" {
+				t.Errorf("deveria nascer a copia de 10/04: %v", l)
+			}
+		})
+	}
+}

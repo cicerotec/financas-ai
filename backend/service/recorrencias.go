@@ -88,6 +88,26 @@ func (s *Recorrencias) Iniciar(ctx context.Context, sid string, origem domain.La
 	return s.abrir(ctx, sid, origem, intervalo, nil)
 }
 
+// PontaMudouDeDia leva o item para a nova data da ponta (a data e parte da chave do lancamento). Lancamento que nao e ponta de nenhuma
+// recorrencia nao faz nada. Le so os itens de recorrencia do espaco (a mesma Query de GET /recorrencias).
+func (s *Recorrencias) PontaMudouDeDia(ctx context.Context, sid, id, novaData string) error {
+	itens, err := s.repo.ListarRecorrencias(ctx, sid)
+	if err != nil {
+		return err
+	}
+	for _, it := range itens {
+		if ultimo, _ := it["ultimoId"].(string); ultimo != id {
+			continue
+		}
+		avancado := domain.CopiaRasa(it)
+		avancado["dataUltimo"] = novaData
+		delete(avancado, "PK")
+		delete(avancado, "SK")
+		return s.repo.Sincronizar(ctx, sid, avancado)
+	}
+	return nil
+}
+
 // Marcar liga a recorrencia de um lancamento que ja existe (sob a data de). Cria a primeira copia e o item, e por fim poe a marca
 // (uma alteracao: grava versao). Cada passo e repetivel: se cair no meio, marcar de novo termina o trabalho.
 func (s *Recorrencias) Marcar(ctx context.Context, sid, sub, id, de string, intervalo int, aviso domain.Doc, restrito bool) (domain.Doc, error) {
