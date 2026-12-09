@@ -23,6 +23,7 @@ Roteiro verificável do [`intent.md`](intent.md) e do [`plan.md`](plan.md).
 - **R15.** Isolamento: cada item leva o `sid` e a rotina só cria no espaço dele; um espaço nunca lê nem cria no de outro.
 - **R16.** Desempenho: criar uma cópia (ao marcar ou pela rotina) = 1 leitura do registro de origem, 1 gravação do lançamento, 1 do aviso da cópia (se tiver) e 1 do item. Nenhuma varredura de tabela em lugar nenhum.
 - **R17.** Ao marcar, `aviso` é opcional e vale só para a **primeira cópia** (validado como o de qualquer lançamento; `null` = sem aviso, mesmo que o original tenha; ausente = herda o do original, como em R5). O lançamento original não muda. As cópias seguintes herdam o aviso da ponta (R5). Recusa (`400`) com aviso inválido.
+- **R18.** **A ponta pode mudar de dia:** editar a data da ponta, ou confirmá-la em outro dia, move o `dataUltimo` do item para a nova data na mesma operação (a data é parte da chave do lançamento). Sem isso a rotina não acha a ponta e encerra a recorrência (R12). Lançamento que não é ponta não mexe no item. Falha ao mover só vai ao log; o lançamento já foi gravado.
 
 ## API
 
@@ -57,6 +58,7 @@ POST   /spaces/{sid}/tx                  { ..., "recorrente": { "intervalo": 2 }
 | RC-T17 | Dois espaços com recorrência | cada cópia vai para o seu espaço (`sid`) |
 | RC-T18 | `authz`: owner e member com `tx.editar`; leitor sem | `201`/`403` como em R2 |
 | RC-T19 | `GET /recorrencias`; `GET /tx` | só as ativas do espaço; `recorrente` no lançamento |
+| RC-T21 | Editar a data da ponta, ou confirmá-la em outro dia, e rodar no vencimento antigo | o item acompanha a ponta; a recorrência continua e a cópia seguinte nasce |
 | RC-T20 | Lançamentos antigos | não ganham `recorrente`; nada é gravado ao ler |
 
 ## Telas (fase B, depois da demo aprovada)
