@@ -87,6 +87,25 @@ type Lancamentos struct {
 // IniciadorRecorrencia abre a recorrencia (item e primeira copia) de um lancamento recem-criado com recorrente.
 type IniciadorRecorrencia interface {
 	Iniciar(ctx context.Context, sid string, origem domain.Lancamento, intervalo int) error
+	// PontaMudouDeDia acompanha a ponta quando ela troca de data (a data faz parte da chave do lancamento).
+	PontaMudouDeDia(ctx context.Context, sid, id, novaData string) error
+}
+
+// seguirPonta avisa a recorrencia quando um lancamento marcado muda de dia: sem isso o item guarda a chave antiga, a rotina nao acha a ponta e
+// encerra a recorrencia sem criar a copia seguinte. A escrita do lancamento ja valeu; uma falha aqui so vai ao log.
+func (s *Lancamentos) seguirPonta(ctx context.Context, sid string, antes, novo domain.Lancamento) {
+	if s.rec == nil || novo["recorrente"] == nil {
+		return
+	}
+	de, _ := antes["dataEvento"].(string)
+	para, _ := novo["dataEvento"].(string)
+	if de == para {
+		return
+	}
+	id, _ := novo["id"].(string)
+	if err := s.rec.PontaMudouDeDia(ctx, sid, id, para); err != nil {
+		log.Println("recorrencia: acompanhar a ponta:", err)
+	}
 }
 
 // UsarRecorrencias liga a recorrencia (montada depois, porque ela tambem usa o service de lancamentos).
@@ -270,6 +289,7 @@ func (s *Lancamentos) editar(ctx context.Context, sid, id, de string, patch doma
 	}
 	s.ef.GarantirTags(ctx, sid, domain.TagsDe(novo))
 	s.ef.SincronizarAviso(ctx, sid, novo)
+	s.seguirPonta(ctx, sid, antes, novo)
 	return s.ef.ComSeq(ctx, sid, comPrevisto(domain.Publico(novo))), nil
 }
 

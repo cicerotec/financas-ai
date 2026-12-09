@@ -133,6 +133,7 @@ func (s *Lancamentos) Confirmar(ctx context.Context, sid, id, de string, body do
 	}
 	s.ef.GarantirTags(ctx, sid, domain.TagsDe(novo))
 	s.ef.SincronizarAviso(ctx, sid, novo)
+	s.seguirPonta(ctx, sid, antes, novo)
 	resposta := comPrevisto(domain.Publico(novo))
 	resposta["desfazer"] = domain.Doc{"versao": versoes[len(versoes)-1].Numero - 1}
 	return s.ef.ComSeq(ctx, sid, resposta), nil
