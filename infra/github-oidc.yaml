@@ -65,9 +65,10 @@ Resources:
                 Effect: Allow
                 Action: cloudformation:GetTemplateSummary
                 Resource: '*'
+              # GetTemplate e DescribeStackResource: desde o SAM CLI 1.175.0 o `--resolve-s3` confere o template e o bucket desta stack antes de usar.
               - Sid: StackGerenciadaDoSam
                 Effect: Allow
-                Action: [cloudformation:DescribeStacks, cloudformation:DescribeStackEvents]
+                Action: [cloudformation:DescribeStacks, cloudformation:DescribeStackEvents, cloudformation:GetTemplate, cloudformation:DescribeStackResource]
                 Resource: !Sub 'arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/aws-sam-cli-managed-default/*'
               - Sid: BucketDePacotesDoSam
                 Effect: Allow
