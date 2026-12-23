@@ -120,7 +120,8 @@ e para ajustes em telas que já existem.
   ninguém registrou, **avise o dono antes de seguir** e anote no roteiro da feature que dependia.
 - Origem: o Recorrente do Lançar (item 51) herda o aviso do lançamento original para a primeira cópia (`CopiaDeRecorrencia`, R5 e R17 do spec), o que só era
   inofensivo porque o Lançar escondia o aviso quando a data não era futura. A dependência não estava escrita em lugar nenhum e só apareceu quando a tela
-  Repetir única (itens 47 e 42) removeu essa regra de esconder.
+  Repetir única (itens 47 e 42) removeu essa regra de esconder. **Resolvido em 2026-12-23** (`specs/repetir-lancar/`): o servidor descarta o aviso de todo
+  lançamento criado que não é previsto (S1) e passa o aviso pedido à primeira cópia da recorrência (S2); a tela não decide mais isso.
 - **Seção API no `spec.md` (2026-11-19, obrigatório):** todo `spec.md` de uma feature que **cria, muda ou remove uma rota** nasce com uma seção **"API"** (antes de "Testes"), que é a
   prova das rotas: não há gateway nem documento central, então o contrato de cada rota vive no spec da feature que a criou. Uma linha por rota, no estilo `POST /caminho  { corpo }  -> 200 { ... } | 400 | 403`, com
   **método, caminho, corpo, resposta e todos os status que ela pode devolver**, mais, abaixo do bloco, **a ação em `auth/authz.go`** (ou, se a rota for pública, o motivo e onde ela é reconhecida), **quem pode

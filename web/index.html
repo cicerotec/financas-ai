@@ -131,19 +131,16 @@
         <label class="lh" for="fStatus"><span class="r">Forma de pagamento</span><select id="fStatus"></select></label>
         <button type="button" class="lh lh-mais" id="maisAbrir" aria-expanded="false" aria-controls="maisDet"><span class="r">Mais</span><span class="v">Fatura, repetir, avisar</span><span class="seta" aria-hidden="true">›</span></button>
         <div class="mais-det" id="maisDet">
-          <div id="fRepetirWrap" class="hidden">
-            <label style="margin-top:8px;">🔁 Repetir (opcional)</label>
-            <div id="fRepetirMount"></div>
-            <p class="muted" id="fRepetirDica"></p>
+          <div id="fRepWrap">
+            <button type="button" class="rec-linha" id="fRepAbrir" aria-haspopup="dialog"><span>Repetir</span><span class="rv" id="fRepValor">Não</span><span class="seta" aria-hidden="true">›</span></button>
+            <p class="muted">Repete este lançamento nas próximas datas, um número de vezes ou sem data final, e avisa.</p>
           </div>
-          <div id="fRecWrap">
-            <button type="button" class="rec-linha" id="fRecAbrir" aria-haspopup="dialog"><span>🔁 Recorrente</span><span class="rv" id="fRecValor">Não</span><span class="seta" aria-hidden="true">›</span></button>
-            <p class="muted">Copia este lançamento sozinho, sem data final. Para repetir um número de vezes, use Repetir.</p>
+          <div id="fAvisoWrap" class="hidden">
+            <button type="button" class="rec-linha" id="fAvisarAbrir" aria-haspopup="dialog"><span>🔔 Avisar</span><span class="rv" id="fAvisarValor">Desligado</span><span class="seta" aria-hidden="true">›</span></button>
           </div>
-          <div id="fAvisoMount"></div>
           <div id="fPagaWrap" class="hidden">
-            <label for="fPagaCartao">Paga a fatura</label>
-            <div class="row"><select id="fPagaCartao"></select><input type="month" id="fPagaMes" class="hidden" aria-label="Mês da fatura"></div>
+            <select id="fPagaCartao" class="hidden" aria-hidden="true" tabindex="-1"></select><input type="month" id="fPagaMes" class="hidden" aria-hidden="true" tabindex="-1">
+            <button type="button" class="rec-linha" id="fPagaAbrir" aria-haspopup="dialog"><span>Paga a fatura</span><span class="rv" id="fPagaValor">Nenhuma</span><span class="seta" aria-hidden="true">›</span></button>
             <p class="muted">Opcional: marca este lançamento como pagamento de uma fatura. Só ajuda a achar depois; não muda o saldo.</p>
           </div>
           <div id="fFaturaWrap" class="hidden">
