@@ -56,62 +56,24 @@ function atualizarCampoFatura(){
 // ---------- aviso (Telegram): controles reutilizados pelo formulario (prefixo f) e pela janela de repeticao (pv) ----------
 // Aviso de "sem canal ativo" (spec telegram-vinculo, R19): a dica aparece quando a pessoa marca o aviso e o espaco nao tem Telegram nem aparelho ligado. "Continuar assim" a
 // esconde ate marcar de novo; o salvar nunca e bloqueado. O estado dos canais vem de GET /me (canais) e so e exibido aqui (js/canais.js).
-const avisoDispensado = {f:false, pv:false};
-// A caixa Avisar do formulario e do lancamento unico (e da edicao), com data futura. Escolhendo Repetir, o aviso e o da tela Repetir (formRep).
-const avisoVisivel = { f: ()=>dataFuturaForm() && formRep.modo === 'uma', pv: ()=>true }; // com Repetir (N vezes ou Recorrente) o aviso mora na tela Repetir
-function htmlAviso(p){
-  const dias = [[7,'7 dias antes'],[3,'3 dias antes'],[1,'1 dia antes'],[0,'No dia']];
-  return `<div id="${p}AvisoWrap" class="hidden">
-    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:8px;"><input type="checkbox" id="${p}Avisar" style="width:auto;"> 🔔 Avisar</label>
-    <div id="${p}AvisoOpcoes" class="hidden" style="margin:6px 0 0 4px;">
-      <div id="${p}AvisoDias" style="display:flex;flex-wrap:wrap;gap:6px 14px;">
-        ${dias.map(([v,t])=>`<label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" value="${v}" style="width:auto;"> ${t}</label>`).join('')}
-      </div>
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:6px;"><input type="checkbox" id="${p}AvisoInsistir" style="width:auto;"> Insistir todo dia depois do vencimento, até pagar</label>
-    </div>
-    <div id="${p}AvisoDica"></div>
-  </div>`;
-}
-function atualizarAviso(p){
-  const w = document.getElementById(p+'AvisoWrap');
+// Aviso do lancamento sem repeticao (e da edicao): uma linha em Mais abre a mesma tela Avisar do Prever (prazos de ate 30 dias, Insistir, dica de canal).
+// Com Repetir (N vezes ou Recorrente) o aviso e o da tela Repetir (formRep). Quem grava e o Salvar; o servidor confere a data (S1).
+const novoAvisoForm = ()=>({on:false, dias:[1,0], insistir:true});
+let formAviso = novoAvisoForm();
+function avisoFormVisivel(){ return dataFuturaForm() && formRep.modo === 'uma'; }
+function atualizarAviso(){
+  const w = document.getElementById('fAvisoWrap');
   if(!w) return;
-  const mostrar = avisoVisivel[p]();
-  const marcado = document.getElementById(p+'Avisar').checked;
-  w.classList.toggle('hidden', !mostrar);
-  document.getElementById(p+'AvisoOpcoes').classList.toggle('hidden', !marcado);
-  if(!marcado) avisoDispensado[p] = false;
-  if(typeof CanaisApp !== 'undefined' && CanaisApp) CanaisApp.dica(document.getElementById(p+'AvisoDica'), mostrar && marcado && !avisoDispensado[p], ()=>{ avisoDispensado[p] = true; });
+  w.classList.toggle('hidden', !avisoFormVisivel());
+  document.getElementById('fAvisarValor').textContent = Recorrencia.fraseAviso(formAviso);
 }
-// null = sem aviso; 'incompleto' = marcado sem nenhum dia nem "insistir"
-function lerAviso(p){
-  if(document.getElementById(p+'AvisoWrap').classList.contains('hidden') || !document.getElementById(p+'Avisar').checked) return null;
-  const dias = [...document.querySelectorAll('#'+p+'AvisoDias input:checked')].map(i=>parseInt(i.value,10));
-  const insistir = document.getElementById(p+'AvisoInsistir').checked;
-  if(!dias.length && !insistir) return 'incompleto';
-  return {dias, insistir};
+function abrirAvisoForm(){
+  fecharPrever();
+  pv = {lancar:true, soAviso:true, base:{}, ctx:{}, tela:'avi', sheet:null, erro:'', ocupado:false, progresso:'', dup:'pular', modo:'uma', qtd:3, meses:1,
+    aviso:JSON.parse(JSON.stringify(formAviso))};
+  montarTc('Avisar');
 }
-function preencherAviso(p, aviso){
-  const tem = !!(aviso && typeof aviso === 'object');
-  document.getElementById(p+'Avisar').checked = tem;
-  const dias = tem && Array.isArray(aviso.dias) ? aviso.dias : [];
-  document.querySelectorAll('#'+p+'AvisoDias input').forEach(i=>{ i.checked = dias.includes(parseInt(i.value,10)); });
-  document.getElementById(p+'AvisoInsistir').checked = tem && aviso.insistir === true;
-  atualizarAviso(p);
-}
-// ao ligar "Avisar" sem nada marcado: sugere 1 dia antes, no dia, e insistir depois (o caso da multa)
-function ligarAviso(p, aoMudar){
-  document.getElementById(p+'Avisar').addEventListener('change', ()=>{
-    const algum = document.querySelectorAll('#'+p+'AvisoDias input:checked').length || document.getElementById(p+'AvisoInsistir').checked;
-    if(document.getElementById(p+'Avisar').checked && !algum){
-      document.querySelectorAll('#'+p+'AvisoDias input').forEach(i=>{ i.checked = (i.value==='1' || i.value==='0'); });
-      document.getElementById(p+'AvisoInsistir').checked = true;
-    }
-    atualizarAviso(p);
-    if(aoMudar) aoMudar();
-  });
-  document.getElementById(p+'AvisoWrap').addEventListener('change', e=>{ if(e.target.id!==p+'Avisar' && aoMudar) aoMudar(); });
-}
-function atualizarCampoAviso(){ atualizarAviso('f'); }
+function atualizarCampoAviso(){ atualizarAviso(); }
 // Chamado quando o estado dos canais mudou (a janela Ligar um canal fechou ou concluiu): as telas de aviso, o cartao do Telegram e o do aparelho leem de novo.
 function atualizarCanais(){
   atualizarCampoAviso();
@@ -121,8 +83,12 @@ function atualizarCanais(){
   if(typeof TelegramApp !== 'undefined' && TelegramApp) TelegramApp.atualizar();
   if(typeof PushApp !== 'undefined' && PushApp) PushApp.atualizarCartao();
 }
-function lerAvisoDoFormulario(){ return lerAviso('f'); }
-function preencherAvisoNoFormulario(aviso){ preencherAviso('f', aviso); }
+// null = sem aviso (desligado ou escondido); 'incompleto' = ligado sem nenhum prazo nem "insistir"
+function lerAvisoDoFormulario(){ return avisoFormVisivel() ? Recorrencia.avisoDoEstado(formAviso) : null; }
+function preencherAvisoNoFormulario(aviso){
+  formAviso = aviso && typeof aviso === 'object' ? {on:true, dias:Array.isArray(aviso.dias) ? [...aviso.dias] : [], insistir:aviso.insistir === true} : novoAvisoForm();
+  atualizarAviso();
+}
 
 // ---------- repeticao de eventos futuros (Prever, Estender e "Repetir" ao lancar) ----------
 // A logica de datas fica em recorrencia.js (testada em node); as telas sao as de tela cheia (pv), mais abaixo.
@@ -202,7 +168,7 @@ function resumoRep(){
 function atualizarLinhaRep(){
   const v = document.getElementById('fRepValor');
   if(v) v.textContent = resumoRep();
-  atualizarAviso('f'); // a caixa Avisar some quando a repeticao tem o seu proprio aviso
+  atualizarAviso(); // a linha Avisar de Mais some quando a repeticao tem o seu proprio aviso
 }
 function atualizarCampoRep(){ document.getElementById('fRepWrap').classList.toggle('hidden', !!editandoId); } // repetir um lancamento que ja existe e a acao do Historico e de Futuros
 function resetarFormRep(){ formRep = novoFormRep(); atualizarLinhaRep(); atualizarCampoRep(); }
@@ -414,6 +380,7 @@ function formDataLancar(){ const v = document.getElementById('fData').value; ret
 // A data da primeira copia (ou do proprio lancamento) que a tela mostra. Quem cria as copias e decide o que e futuro e o servidor.
 function pvCalcularLancar(){
   const ini = formDataLancar(), hoje = new Date();
+  if(pv.soAviso) return {docs:[{dataEvento:ini.toISOString()}], iguais:new Set(), erro:Recorrencia.avisoDoEstado(pv.aviso) === 'incompleto' ? 'Escolha pelo menos um prazo de aviso ou ligue "Insistir depois do vencimento".' : ''};
   const ref = pv.modo === 'rec' ? (Recorrencia.proximaCopiaRecorrente(ini, pv.meses, hoje) || ini) : Recorrencia.somarMeses(ini, pv.meses);
   let erro = Recorrencia.validar(pv.meses, pv.modo === 'vezes' ? pv.qtd : 1);
   if(!erro && Recorrencia.avisoDoEstado(pv.aviso) === 'incompleto') erro = 'Escolha pelo menos um prazo de aviso ou ligue "Insistir depois do vencimento".';
@@ -518,7 +485,7 @@ function pvTelaAvisar(){
     : `<button type="button" class="tc-li" data-a="janela" data-tipo="prazo"><span class="t">Outro prazo<span class="s">${n} de ${max} prazos</span></span><span class="go" aria-hidden="true">›</span></button>`;
   const venc = new Date((c.docs[0] || pv.base).dataEvento);
   const datas = [...av.dias].sort((a,b)=>b-a).map(d=>{ const x = new Date(venc); x.setDate(x.getDate()-d); return `<b>${pvData(x)}</b>`; }).join(', ');
-  const dn = !!pv.lancar; // Repetir do Lancar: sempre com copias
+  const dn = !!pv.lancar && !pv.soAviso; // Repetir do Lancar: sempre com copias; o Avisar solto de Mais e de um lancamento so
   return tcCabeca('Avisar','voltar')+
     (pv.lancar ? `<p class="tc-ctx">${esc(document.getElementById('fDesc').value || '(sem descrição)')} · ${fmtMoeda(Math.abs(lerValorForm()) || 0)}</p>` : '')+
     (pv.fatura ? `<p class="tc-ctx">${pv.fatura.padrao ? 'Aviso padrão' : 'Fatura ' + esc(pv.fatura.rotulo)} · ${esc(pv.fatura.meio)}</p>` : '')+
@@ -608,6 +575,7 @@ function pvPintarDica(){
 function pvVoltar(){
   if(!pv || pv.ocupado) return;
   if(pv.sheet){ pv.sheet = null; return pvRender(false); }
+  if(pv.soAviso){ formAviso = JSON.parse(JSON.stringify(pv.aviso)); atualizarAviso(); return fecharPrever(); } // o aviso vale ao voltar
   if(pv.tela !== 'main' && !pv.fatura){ pv.tela = 'main'; return pvRender(true); }
   fecharPrever();
 }
@@ -652,7 +620,7 @@ function pvClique(e){
   if(!b || !pv) return;
   const a = b.dataset.a, av = pv.aviso;
   if(a==='fechar') return pvVoltar();
-  if(a==='voltar' && pv.fatura) return pvVoltar();
+  if(a==='voltar' && (pv.fatura || pv.soAviso)) return pvVoltar();
   if(a==='salvarFatura') return pvSalvarFatura();
   if(a==='voltar'){ pv.tela = 'main'; pv.sheet = null; return pvRender(true); }
   if(a==='ir'){ pv.tela = b.dataset.to; pv.erro = ''; return pvRender(true); }
@@ -1969,8 +1937,7 @@ function ligarLancar(){
 
 function setupHandlers(){
   ligarLancar();
-  document.getElementById('fAvisoMount').innerHTML = htmlAviso('f');
-  ligarAviso('f');
+  document.getElementById('fAvisarAbrir').addEventListener('click', abrirAvisoForm);
   document.getElementById('fData').addEventListener('change', atualizarCampoFatura);
   document.getElementById('fStatus').addEventListener('change', ()=>{
     document.getElementById('fFatura').value = String(ajustePadrao(document.getElementById('fStatus').value));

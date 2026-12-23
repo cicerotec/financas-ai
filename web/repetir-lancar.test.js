@@ -171,17 +171,33 @@ const estado = (modo, extra) => ({ lancar: true, base: {}, ctx: {}, tela: 'main'
   });
 
   // RL-F9: o codigo antigo do lancamento novo saiu; a edicao ainda tem a caixa Avisar
-  await teste('sem os blocos antigos de Repetir e Recorrente; a edicao mantem a caixa Avisar (T1, T15)', () => {
+  await teste('sem os blocos antigos de Repetir e Recorrente; a caixa Avisar antiga virou a linha que abre a tela Avisar (T1, T15)', () => {
     for (const nome of ['htmlRepeticao', 'ligarRepeticao', 'lerRepeticao', 'abrirRecorrenciaForm', 'atualizarCampoRepetir', 'atualizarDicaRepeticao', 'formRec', 'fRecAbrir', 'fRepetirWrap', 'fRepetirMount'])
       assert.ok(!app.includes(nome) && !html.includes(nome), nome + ' deveria ter saido');
     assert.ok(html.includes('id="fRepAbrir"') && html.includes('id="fRepValor"'));
-    assert.ok(app.includes("htmlAviso('f')") && app.includes("const avisoVisivel = { f: ()=>dataFuturaForm() && formRep.modo === 'uma'"));
+    assert.ok(!app.includes('htmlAviso') && html.includes('id="fAvisarAbrir"') && app.includes("return dataFuturaForm() && formRep.modo === 'uma'"));
     assert.ok(!app.includes('Total de ocorrências (com este)'));
   });
 
   await teste('Não repetir volta ao padrao e a tela nao oferece Só este (T3, T9)', () => {
     assert.ok(!funcao('pvTelaLancar').includes('Só este'));
     assert.ok(app.includes('data-a="naoRepetir"') && app.includes("if(a==='naoRepetir'){ resetarFormRep(); return fecharPrever(); }"));
+  });
+
+  // lancamento sem repeticao: a linha Avisar de Mais abre a mesma tela Avisar (prazo de 30 dias) e o que se escolhe vale ao voltar
+  await teste('Avisar de Mais (sem repeticao): tela Avisar com vencimento proprio e o aviso vale ao voltar', () => {
+    const c = novoCtx({ fData: dataForm(5), fDesc: 'Fone', fStatus: 'PAGO' });
+    carregar(c, 'dataFuturaForm', 'pvCalcular', 'pvCalcularLancar', 'pvTelaAvisar', 'formDataLancar', 'pvVoltar', 'preencherAvisoNoFormulario', 'lerAvisoDoFormulario', 'avisoFormVisivel');
+    c.atualizarAviso = () => {}; c.formRep = { modo: 'uma' };
+    vm.runInContext(constante('novoAvisoForm') + 'let formAviso = novoAvisoForm();', c);
+    c.pv = estado('uma', { soAviso: true, tela: 'avi', aviso: { on: true, dias: [30, 1], insistir: false } });
+    const t = vm.runInContext('pvTelaAvisar()', c);
+    assert.ok(t.includes('Para um vencimento em') && !t.includes('Vale para a primeira cópia'), t);
+    vm.runInContext('pvVoltar()', c);
+    assert.strictEqual(c.pv, null);
+    igual(vm.runInContext('lerAvisoDoFormulario()', c), { dias: [30, 1], insistir: false });
+    vm.runInContext('formRep = { modo: "vezes" }', c); // com Repetir a linha some e o aviso do formulario nao vale
+    assert.strictEqual(vm.runInContext('lerAvisoDoFormulario()', c), null);
   });
 
   // T14: abrir a tela nao le nada do servidor

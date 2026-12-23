@@ -9,7 +9,7 @@ Roteiro verificável do [`intent.md`](intent.md) e do [`plan.md`](plan.md). Demo
 O dono testou e viu que **Só este** abria a tela sem efeito (a linha continuava "Não"). Decisão dele: retirar. **Isto vale sobre as regras T1 a T13 abaixo, onde falarem de "Só este"**:
 
 - A tela Repetir tem **duas posições: N vezes e Recorrente** (como em Histórico e Futuros). A linha Repetir mostra "Não" até **Concluir** guardar uma delas; o botão **Não repetir** (só com repetição guardada) volta ao padrão.
-- O aviso de um lançamento **sem repetir** volta para a **caixa Avisar de "Mais"** (só com data futura, como antes da v10). Escolhendo Repetir, a caixa some e vale o aviso da tela Repetir, em qualquer data.
+- O aviso de um lançamento **sem repetir** fica numa **linha Avisar em "Mais"** (só com data futura) que abre **a mesma tela Avisar** do Prever (prazos de até 30 dias, Insistir, dica de canal); o aviso vale ao voltar. Vale também na edição. A caixa de marcar antiga saiu. Escolhendo Repetir, a caixa some e vale o aviso da tela Repetir, em qualquer data.
 - O servidor (S1 e S2) não muda. A demo v10 ainda mostra o "Só este"; ela vale só no resto. Uma v11 do Lançar deve registrar esta tela.
 
 ## Regras de tela (lançamento novo e cópia)
