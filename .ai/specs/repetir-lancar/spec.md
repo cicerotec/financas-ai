@@ -4,6 +4,14 @@ Roteiro verificável do [`intent.md`](intent.md) e do [`plan.md`](plan.md). Demo
 
 **Estado:** aprovado pelo dono e implementado em 2026-12-23 (servidor S1/S2 com testes em `backend/repetir_lancar_test.go`; tela em `web/js/app.js`, testes em `web/repetir-lancar.test.js`). Falta a conferência do dono no `dev` (RL-F11). Regras de tela (T) e de servidor (S). Cada premissa do `plan.md` tem a sua regra (P1 → S2; N1 → S1; N2 → T11 e S1; N3 → S1 e T10; N4 → T12; N5 → T15; N6 → T6).
 
+## Revisão de 2026-12-23 (teste do dono no dev): "Só este" saiu da tela
+
+O dono testou e viu que **Só este** abria a tela sem efeito (a linha continuava "Não"). Decisão dele: retirar. **Isto vale sobre as regras T1 a T13 abaixo, onde falarem de "Só este"**:
+
+- A tela Repetir tem **duas posições: N vezes e Recorrente** (como em Histórico e Futuros). A linha Repetir mostra "Não" até **Concluir** guardar uma delas; o botão **Não repetir** (só com repetição guardada) volta ao padrão.
+- O aviso de um lançamento **sem repetir** fica numa **linha Avisar em "Mais"** (só com data futura) que abre **a mesma tela Avisar** do Prever (prazos de até 30 dias, Insistir, dica de canal); o aviso vale ao voltar. Vale também na edição. A caixa de marcar antiga saiu. Escolhendo Repetir, a caixa some e vale o aviso da tela Repetir, em qualquer data.
+- O servidor (S1 e S2) não muda. A demo v10 ainda mostra o "Só este"; ela vale só no resto. Uma v11 do Lançar deve registrar esta tela.
+
 ## Regras de tela (lançamento novo e cópia)
 
 - **T1.** Em "Mais" do Lançar **novo** há **uma** linha, **Repetir** (`fRepAbrir`), sempre visível (sem regra de data), com a frase de apoio "Repete este lançamento nas próximas datas, um número de vezes ou sem data final, e avisa."

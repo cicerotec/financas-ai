@@ -245,7 +245,8 @@ const pronta = op => { const m = montar(op); assert.strictEqual(m.c.ligarJanela(
   const balao = app.slice(app.indexOf('function pvBalao('), app.indexOf('function pvTelaAvisar'));
   assert.ok(balao.includes('A contagem, como “1 vence hoje”. O que é cada um você vê ao abrir o app.'), 'a previa e a frase fixa');
   assert.ok(!/descricao|valorAssinado|fmtMoeda|banco|ref\./.test(balao), 'o front nao monta texto de aviso a partir do lancamento');
-  for(const rotulo of ["tcCabeca('Avisar','voltar')", "tcLinha('avi','Avisar',", '🔔 Avisar</label>', ">Avisar</button>"]) assert.ok(app.includes(rotulo), 'falta o rotulo ' + rotulo);
+  for(const rotulo of ["tcCabeca('Avisar','voltar')", "tcLinha('avi','Avisar',"]) assert.ok(app.includes(rotulo), 'falta o rotulo ' + rotulo);
+  assert.ok(html.includes('🔔 Avisar</span>'), 'a linha Avisar de Mais tem o rotulo');
   // a janela existe no HTML com tudo que o modulo usa, e entra nas camadas do botao voltar
   for(const id of ['lcOv', 'lcMm', 'lcBotoes', 'lcTg', 'lcTgS', 'lcPush', 'lcPushS', 'lcAguarda', 'lcTempo', 'lcIniciei', 'lcCancelar', 'lcAbrir', 'lcMsg', 'lcFechar']) assert.ok(html.includes('id="' + id + '"'), id + ' nao esta no index.html');
   const corpo = nome => { const i = app.indexOf('function ' + nome + '('); assert.ok(i >= 0, nome); return app.slice(i, app.indexOf('\n}', i) + 2); };

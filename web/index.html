@@ -135,7 +135,9 @@
             <button type="button" class="rec-linha" id="fRepAbrir" aria-haspopup="dialog"><span>Repetir</span><span class="rv" id="fRepValor">Não</span><span class="seta" aria-hidden="true">›</span></button>
             <p class="muted">Repete este lançamento nas próximas datas, um número de vezes ou sem data final, e avisa.</p>
           </div>
-          <div id="fAvisoMount"></div>
+          <div id="fAvisoWrap" class="hidden">
+            <button type="button" class="rec-linha" id="fAvisarAbrir" aria-haspopup="dialog"><span>🔔 Avisar</span><span class="rv" id="fAvisarValor">Desligado</span><span class="seta" aria-hidden="true">›</span></button>
+          </div>
           <div id="fPagaWrap" class="hidden">
             <label for="fPagaCartao">Paga a fatura</label>
             <div class="row"><select id="fPagaCartao"></select><input type="month" id="fPagaMes" class="hidden" aria-label="Mês da fatura"></div>
