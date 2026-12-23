@@ -98,3 +98,7 @@ Pedido do dono, registrado em [`guardrails.md`](guardrails.md) ("Roteiros (inten
 - Descartado: bloquear duplicidade por conteúdo (a mesma compra pode ter outro horário e outra descrição).
 - Atualização da tela por gatilho (foco da aba, troca de aba, antes de salvar, botão Atualizar, checagem lenta de 3 a
   5 min). **Sem temporizador curto** (15 s foi descartado).
+
+## Aviso ao tornar recorrente um previsto (2026-12-23)
+O aviso escolhido em "Tornar recorrente" vale para o lançamento marcado, quando ele é previsto e ainda não venceu, e para as cópias. Data que já passou (acontecido ou atrasado) não ganha aviso. Depois
+disso cada registro é independente, e a cópia seguinte nasce da anterior (spec `recorrencia`, R17 e R19). Substitui a regra de 2026-10-30, em que o original não mudava.
