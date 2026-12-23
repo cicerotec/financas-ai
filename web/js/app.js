@@ -178,6 +178,7 @@ function montarTc(rotulo){
   el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
   el.setAttribute('aria-label', rotulo);
   el.addEventListener('click', pvClique);
+  el.addEventListener('change', e=>{ if(pv && pv.paga && e.target.id === 'fatMes'){ pv.ym = e.target.value; pvRender(false); } });
   document.body.appendChild(el);
   document.documentElement.style.overflow = 'hidden';
   pvRender(true);
@@ -517,8 +518,8 @@ function pvRender(topo){
   if(!el || !pv) return;
   const antes = el.querySelector('.tc-scr');
   const y = (!topo && antes) ? antes.scrollTop : 0;
-  const tela = pv.tela==='rep' ? pvTelaRepetir() : pv.tela==='avi' ? pvTelaAvisar() : pv.tela==='dest' ? pvTelaDestino() : pvTelaPrincipal();
-  el.innerHTML = `<div class="tc-scr"><div class="tc-col">${tela}</div></div>${pv.fatura ? pvBarraFatura() : pv.tela==='main' ? pvBarra() : ''}${pvHtmlJanela()}`;
+  const tela = pv.paga ? pvTelaPaga() : pv.tela==='rep' ? pvTelaRepetir() : pv.tela==='avi' ? pvTelaAvisar() : pv.tela==='dest' ? pvTelaDestino() : pvTelaPrincipal();
+  el.innerHTML = `<div class="tc-scr"><div class="tc-col">${tela}</div></div>${pv.fatura ? pvBarraFatura() : pv.tela==='main' && !pv.paga ? pvBarra() : ''}${pvHtmlJanela()}`;
   el.querySelector('.tc-scr').scrollTop = y;
   pvMontarRodas();
   pvPintarDica();
@@ -532,6 +533,7 @@ function pvPintarDica(){
 function pvVoltar(){
   if(!pv || pv.ocupado) return;
   if(pv.sheet){ pv.sheet = null; return pvRender(false); }
+  if(pv.paga){ pvGuardarPaga(); return fecharPrever(); } // a escolha vale ao voltar
   if(pv.soAviso){ formAviso = JSON.parse(JSON.stringify(pv.aviso)); atualizarAviso(); return fecharPrever(); } // o aviso vale ao voltar
   if(pv.tela !== 'main' && !pv.fatura){ pv.tela = 'main'; return pvRender(true); }
   fecharPrever();
@@ -577,6 +579,7 @@ function pvClique(e){
   if(!b || !pv) return;
   const a = b.dataset.a, av = pv.aviso;
   if(a==='fechar') return pvVoltar();
+  if(a==='fmeio'){ pv.meio = b.dataset.v; if(!pv.meio) pv.ym = ''; else if(!pv.ym) pv.ym = document.getElementById('fData').value.slice(0,7); return pvRender(false); } // escolhido o cartao, o mes ja vem o da data do lancamento
   if(a==='voltar' && (pv.fatura || pv.soAviso)) return pvVoltar();
   if(a==='salvarFatura') return pvSalvarFatura();
   if(a==='voltar'){ pv.tela = 'main'; pv.sheet = null; return pvRender(true); }
@@ -1887,11 +1890,7 @@ function setupHandlers(){
     atualizarCampoFatura();
   });
   document.getElementById('fBanco').addEventListener('change', atualizarCampoFatura);
-  document.getElementById('fPagaCartao').addEventListener('change', ()=>{
-    const mes = document.getElementById('fPagaMes');
-    mes.classList.toggle('hidden', !document.getElementById('fPagaCartao').value);
-    if(!mes.value) mes.value = document.getElementById('fData').value.slice(0,7);
-  });
+  document.getElementById('fPagaAbrir').addEventListener('click', abrirPagaFatura);
   document.getElementById('listaCartoes').addEventListener('click', onCartaoClick);
   document.getElementById('btnAtualizarCartao').addEventListener('click', ()=>{ apagarMarcas(); carregarCartoes(true); });
   // no modo de conferencia a linha da compra e uma caixa de marcar: Enter e Espaco fazem o mesmo que o toque
@@ -2118,7 +2117,35 @@ function renderMarcaFatura(){
   sel.innerHTML = '<option value="">Nenhuma</option>' + cartoes.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
   if(cartoes.includes(atual)) sel.value = atual;
   document.getElementById('fPagaWrap').classList.toggle('hidden', !cartoes.length);
-  document.getElementById('fPagaMes').classList.toggle('hidden', !sel.value);
+  atualizarLinhaFatura();
+}
+// Linha "Paga a fatura" (Lancar > Mais): o valor vive nos campos escondidos fPagaCartao e fPagaMes; a tela so os edita. Demo: .ai/demos/demo-lancar-v12-paga-fatura.html
+function fraseFatura(){
+  const meio = document.getElementById('fPagaCartao').value, ym = document.getElementById('fPagaMes').value;
+  if(!meio) return 'Nenhuma';
+  const m = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  return meio + (/^\d{4}-\d{2}$/.test(ym) ? ' · ' + m[+ym.slice(5) - 1] + ' de ' + ym.slice(0,4) : '');
+}
+function atualizarLinhaFatura(){ const v = document.getElementById('fPagaValor'); if(v) v.textContent = fraseFatura(); }
+function abrirPagaFatura(){
+  fecharPrever();
+  const sel = document.getElementById('fPagaCartao');
+  pv = {paga:true, tela:'main', sheet:null, erro:'', ocupado:false, meio:sel.value, ym:document.getElementById('fPagaMes').value, cartoes:[...sel.options].map(o=>o.value).filter(Boolean)};
+  montarTc('Paga a fatura');
+}
+function pvTelaPaga(){
+  let h = tcCabeca('Paga a fatura','fechar');
+  h += `<div class="tc-card">${tcOpcao('radio','fmeio','Nenhuma',!pv.meio,'data-v=""')}${pv.cartoes.map(n=>tcOpcao('radio','fmeio',esc(n),pv.meio===n,`data-v="${esc(n)}"`)).join('')}</div>`;
+  if(pv.meio){
+    h += `<div class="tc-card"><label class="tc-li" for="fatMes"><span class="t"><b>Mês da fatura</b></span><input type="month" id="fatMes" value="${esc(pv.ym)}" style="width:auto;background:transparent;border:0;color:var(--text);text-align:right;"></label></div>`;
+    if(!pv.ym) h += '<p class="tc-nota">Escolha o mês da fatura que este lançamento pagou.</p>';
+  }
+  return h + '<p class="tc-nota">Só ajuda a achar depois; não muda o saldo.</p>';
+}
+function pvGuardarPaga(){
+  document.getElementById('fPagaCartao').value = pv.meio;
+  document.getElementById('fPagaMes').value = pv.meio ? pv.ym : '';
+  atualizarLinhaFatura();
 }
 function marcaDoFormulario(){
   const meio = document.getElementById('fPagaCartao').value, ym = document.getElementById('fPagaMes').value;
@@ -2129,7 +2156,7 @@ function definirMarcaDoFormulario(m){
   if(m && ![...sel.options].some(o=>o.value===m.meio)){ const o = document.createElement('option'); o.value = o.textContent = m.meio; sel.appendChild(o); }
   sel.value = m ? m.meio : '';
   document.getElementById('fPagaMes').value = m ? m.ym : '';
-  document.getElementById('fPagaMes').classList.toggle('hidden', !m);
+  atualizarLinhaFatura();
 }
 // Um lancamento antigo pode ter um status que o servidor nao oferece mais (ex.: PREVISTO, CREDITO IN). Ao editar, ele aparece como uma opcao a mais e volta inalterado.
 function definirStatusDoFormulario(status, soDaLista){
