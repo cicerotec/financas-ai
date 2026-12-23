@@ -6,11 +6,11 @@ Roteiro verificável do [`intent.md`](intent.md) e do [`plan.md`](plan.md). Demo
 
 ## Revisão de 2026-12-23 (teste do dono no dev): "Só este" saiu da tela
 
-O dono testou e viu que **Só este** abria a tela sem efeito (a linha continuava "Não"). Decisão dele: retirar. **Isto vale sobre as regras T1 a T13 abaixo, onde falarem de "Só este"**:
+O dono testou e viu que **Só este** abria a tela sem efeito (a linha continuava "Não"). Decisão dele: retirar. **Isto vale sobre as regras T1 a T13 abaixo, onde falarem de "Só este"** (a demo [`v11`](../../demos/demo-lancar-v11-repetir-avisar.html), aprovada em 2026-12-23, é o desenho final):
 
 - A tela Repetir tem **duas posições: N vezes e Recorrente** (como em Histórico e Futuros). A linha Repetir mostra "Não" até **Concluir** guardar uma delas; o botão **Não repetir** (só com repetição guardada) volta ao padrão.
 - O aviso de um lançamento **sem repetir** fica numa **linha Avisar em "Mais"** (só com data futura) que abre **a mesma tela Avisar** do Prever (prazos de até 30 dias, Insistir, dica de canal); o aviso vale ao voltar. Vale também na edição. A caixa de marcar antiga saiu. Escolhendo Repetir, a caixa some e vale o aviso da tela Repetir, em qualquer data.
-- O servidor (S1 e S2) não muda. A demo v10 ainda mostra o "Só este"; ela vale só no resto. Uma v11 do Lançar deve registrar esta tela.
+- O servidor (S1 e S2) não muda. A demo v10 mostra o "Só este" e foi substituída pela **v11**, que registra esta tela.
 
 ## Regras de tela (lançamento novo e cópia)
 
