@@ -1134,7 +1134,7 @@ async function init(){
       const aba = abaAtual();
       if(aba==='historico') renderHistorico();
       if(aba==='tendencias'){ try{ desenharGrafico(); }catch(e){} }
-    }, ()=>{ document.getElementById('listaLancamentos').innerHTML = '<p class="muted">Sem acesso ao histórico nesta visualização.</p>'; });
+    }, ()=>{ histFalhou = true; if(abaAtual()==='historico') renderHistorico(); });
     // Futuros muda quando um lancamento muda (confirmar, excluir, editar): se a tela esta aberta le de novo; se nao, so marca.
     // As recorrencias ativas seguem a mesma regra (recorrenciasMudaram): nada e lido na subida nem com o Lancar aberto.
     if(db.aoMudarLancamentos) db.aoMudarLancamentos(()=>{ if(abaAtual()==='futuros') agendarFuturos(); else futurosSujo = true; recorrenciasMudaram(); });
@@ -1308,12 +1308,10 @@ function carregarScript(src){
   return scriptsCarregados.get(src);
 }
 let lancsOuv = null; // leitura sob demanda dos 1000 lancamentos mais recentes (ver o init)
+let histFalhou = false; // a leitura acima falhou: a lista vazia nao quer dizer que nao ha lancamentos
 async function entrarHistorico(){
-  if(lancsOuv && !lancsOuv.carregado()){
-    document.getElementById('contadorHistorico').textContent = 'Buscando...';
-    document.getElementById('somaHistorico').innerHTML = '';
-    document.getElementById('listaLancamentos').innerHTML = '';
-  }
+  histFalhou = false;
+  if(lancsOuv && !lancsOuv.carregado()) renderHistorico(); // mostra "Carregando..."
   if(lancsOuv) await lancsOuv.ativar();
   if(abaAtual()==='historico') renderHistorico();
 }
@@ -2685,6 +2683,14 @@ function renderHistorico(){
   const fim = document.getElementById('histFim');
   listaHistAtual = lista;
   renderBarraLote();
+  // Antes de os lancamentos chegarem, a lista vazia nao diz nada. Vale para qualquer redesenho no meio da leitura (recorrencias, listas).
+  if(!modoBuscaTexto && lancsOuv && !lancsOuv.carregado()){
+    document.getElementById('contadorHistorico').textContent = '';
+    document.getElementById('histFilOk').textContent = 'Ver lançamentos';
+    el.innerHTML = `<p class="muted">${histFalhou ? 'Sem acesso ao histórico nesta visualização.' : 'Carregando...'}</p>`;
+    fim.innerHTML = '';
+    return;
+  }
   if(!lista.length){
     el.innerHTML = `<div class="hist-vazio"><b>Nenhum lançamento encontrado.</b>${(n||modoBuscaTexto)?'<button type="button" data-hist-limpar>Limpar busca e filtros</button>':''}</div>`;
     fim.innerHTML = '';
