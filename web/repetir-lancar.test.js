@@ -49,15 +49,15 @@ const carregar = (ctx, ...nomes) => vm.runInContext(nomes.map((n) => funcao(n)).
 const estado = (modo, extra) => ({ lancar: true, base: {}, ctx: {}, tela: 'main', sheet: null, erro: '', modo, qtd: 3, meses: 1, aviso: { on: false, dias: [1, 0], insistir: true }, ...extra });
 
 (async () => {
-  // RL-F1: so este: a linha Avisar depende da data (T7, T10)
-  await teste('so este: Avisar ativa com data futura; apagada de hoje e de ontem (T7)', () => {
-    for (const [dias, ativa] of [[3, true], [0, false], [-1, false]]) {
+  // RL-F1: a tela so tem N vezes e Recorrente; a linha Avisar vale em qualquer data
+  await teste('a tela Repetir tem N vezes e Recorrente, sem Só este; Avisar ativa em qualquer data (T7)', () => {
+    for (const dias of [3, 0, -1]) {
       const c = novoCtx({ fData: dataForm(dias), fDesc: 'Fone', fStatus: 'PAGO' });
       carregar(c, 'dataFuturaForm', 'pvCalcularLancar', 'pvTelaLancar', 'formDataLancar');
-      c.pv = estado('uma');
+      c.pv = estado('vezes');
       const t = vm.runInContext('pvTelaLancar()', c);
-      if (ativa) assert.ok(t.includes('<Avisar:Desligado>'), 'dias=' + dias + ' ' + t);
-      else assert.ok(t.includes('tc-li desl') && t.includes('Só com data futura, ou escolha Repetir ou Recorrente'), 'dias=' + dias + ' ' + t);
+      assert.ok(t.includes('<Avisar:Desligado>') && !t.includes('tc-li desl'), 'dias=' + dias + ' ' + t);
+      assert.ok(!t.includes('Só este') && t.includes('data-m="vezes"') && t.includes('data-m="rec"'), t);
     }
   });
 
@@ -73,10 +73,6 @@ const estado = (modo, extra) => ({ lancar: true, base: {}, ctx: {}, tela: 'main'
     c.pv = estado('rec', { aviso: { on: true, dias: [1, 0], insistir: true } });
     t = vm.runInContext('pvTelaLancar()', c);
     assert.ok(t.includes('<Avisar:') && t.includes('a primeira cópia será avisada') && t.includes('Sem data final'), t);
-    c.pv = estado('uma');
-    c.document.getElementById('fData').value = dataForm(5);
-    t = vm.runInContext('pvTelaLancar()', c);
-    assert.ok(t.includes('Cria só este lançamento, sem cópias. O aviso vale para ele.'), t);
   });
 
   // RL-F3: resumo da linha (T2)
@@ -115,14 +111,14 @@ const estado = (modo, extra) => ({ lancar: true, base: {}, ctx: {}, tela: 'main'
   });
 
   // RL-F5 e RL-F6: o corpo e as rotas do salvar nos tres modos
-  const salvar = async (modo, dias, extra) => {
+  const salvar = async (modo, dias, extra, avisoCaixa) => {
     const adds = [];
     const c = novoCtx({ fData: dataForm(dias), fDesc: 'Fone', fStatus: 'PAGO', fTipo: 'saida', fNota: '', fBanco: 'ITAU' });
     Object.assign(c, {
       db: { collection: () => ({ add: async (d) => { adds.push(d); } }) }, tagsSelecionadas: new Set(), garantirTags: async () => {},
       ehMeioCartao: () => false, marcaDoFormulario: () => null, avisar: async (t) => { adds.avisos = (adds.avisos || []).concat(t); },
       confirmarModal: async () => true, jaExisteIgual: async () => false, lerDadosParaDuplicados: async () => {}, chavesExistentes: () => new Set(),
-      limparFormulario: () => {}, lerAvisoDoFormulario: () => null, msgErro: (e) => String(e), formRep: null
+      limparFormulario: () => {}, lerAvisoDoFormulario: () => avisoCaixa || null, msgErro: (e) => String(e), formRep: null
     });
     carregar(c, 'dataFuturaForm', 'novoSerieId', 'formDataLancar');
     vm.runInContext(funcao('criarEventos', true).replace(/^function/, 'async function') + '\n' + funcao('salvarLancamentoInterno', true).replace(/^function/, 'async function'), c);
@@ -130,12 +126,12 @@ const estado = (modo, extra) => ({ lancar: true, base: {}, ctx: {}, tela: 'main'
     await vm.runInContext('salvarLancamentoInterno()', c);
     return adds;
   };
-  await teste('salvar so este: aviso so com data futura; nenhum campo derivado (T13)', async () => {
-    let a = await salvar('uma', 5);
-    assert.strictEqual(a.length, 1); igual(a[0].aviso, { dias: [30, 1], insistir: true });
-    a = await salvar('uma', 0);
+  await teste('salvar sem Repetir: o aviso e o da caixa Avisar; nenhum campo derivado (T13)', async () => {
+    let a = await salvar('uma', 5, {}, { dias: [7], insistir: false });
+    assert.strictEqual(a.length, 1); igual(a[0].aviso, { dias: [7], insistir: false });
+    a = await salvar('uma', 5, {}, null);
     assert.strictEqual(a.length, 1); assert.strictEqual(a[0].aviso, undefined);
-    for (const d of a.concat(await salvar('uma', 5))) { assert.strictEqual(d.previsto, undefined); assert.strictEqual(d.excluirDoTotal, undefined); assert.strictEqual(d.recorrente, undefined); }
+    for (const d of a) { assert.strictEqual(d.previsto, undefined); assert.strictEqual(d.excluirDoTotal, undefined); assert.strictEqual(d.recorrente, undefined); assert.strictEqual(d.serie, undefined); }
   });
   await teste('salvar N vezes de hoje: o lancamento mais 3 copias, todos com o mesmo aviso e a serie (T13, T6)', async () => {
     const a = await salvar('vezes', 0);
@@ -155,13 +151,11 @@ const estado = (modo, extra) => ({ lancar: true, base: {}, ctx: {}, tela: 'main'
   });
 
   // RL-F7: a tela Avisar do Repetir
-  await teste('tela Avisar: notas de so este e de copias (T7)', () => {
+  await teste('tela Avisar: notas de N vezes e Recorrente (T7)', () => {
     const c = novoCtx({ fData: dataForm(5), fDesc: 'Fone', fStatus: 'PAGO' });
     carregar(c, 'dataFuturaForm', 'pvCalcular', 'pvCalcularLancar', 'pvTelaAvisar', 'formDataLancar');
     c.pvData = (d) => String(d).slice(0, 10);
-    c.pv = estado('uma', { tela: 'avi', aviso: { on: true, dias: [30, 1], insistir: false } });
-    let t = vm.runInContext('pvTelaAvisar()', c);
-    assert.ok(t.includes('Para um vencimento em') && t.includes('Fone'), t);
+    let t;
     c.pv = estado('rec', { tela: 'avi', aviso: { on: true, dias: [30, 1], insistir: false } });
     t = vm.runInContext('pvTelaAvisar()', c);
     assert.ok(t.includes('Vale para a primeira cópia, além deste lançamento; as seguintes herdam'), t);
@@ -181,8 +175,13 @@ const estado = (modo, extra) => ({ lancar: true, base: {}, ctx: {}, tela: 'main'
     for (const nome of ['htmlRepeticao', 'ligarRepeticao', 'lerRepeticao', 'abrirRecorrenciaForm', 'atualizarCampoRepetir', 'atualizarDicaRepeticao', 'formRec', 'fRecAbrir', 'fRepetirWrap', 'fRepetirMount'])
       assert.ok(!app.includes(nome) && !html.includes(nome), nome + ' deveria ter saido');
     assert.ok(html.includes('id="fRepAbrir"') && html.includes('id="fRepValor"'));
-    assert.ok(app.includes("htmlAviso('f')") && app.includes("const avisoVisivel = { f: ()=>!!editandoId && dataFuturaForm()"));
+    assert.ok(app.includes("htmlAviso('f')") && app.includes("const avisoVisivel = { f: ()=>dataFuturaForm() && formRep.modo === 'uma'"));
     assert.ok(!app.includes('Total de ocorrências (com este)'));
+  });
+
+  await teste('Não repetir volta ao padrao e a tela nao oferece Só este (T3, T9)', () => {
+    assert.ok(!funcao('pvTelaLancar').includes('Só este'));
+    assert.ok(app.includes('data-a="naoRepetir"') && app.includes("if(a==='naoRepetir'){ resetarFormRep(); return fecharPrever(); }"));
   });
 
   // T14: abrir a tela nao le nada do servidor
