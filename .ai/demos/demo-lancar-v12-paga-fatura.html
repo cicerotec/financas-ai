@@ -2204,7 +2204,7 @@ function abrirFatura(){
   el.addEventListener('click', function(e){
     var b = e.target.closest('[data-a]'); if(!b) return;
     if(b.dataset.a === 'fechar'){ fechar(); document.getElementById('fPagaValor').textContent = D.fraseFatura(); }
-    if(b.dataset.a === 'fmeio'){ D.fatura.meio = b.dataset.v; if(!b.dataset.v) D.fatura.ym = ''; pinta(); }
+    if(b.dataset.a === 'fmeio'){ D.fatura.meio = b.dataset.v; if(!b.dataset.v) D.fatura.ym = ''; else if(!D.fatura.ym) D.fatura.ym = document.getElementById('fData').value.slice(0,7); pinta(); }
   });
   pinta();
 }

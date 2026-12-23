@@ -579,7 +579,7 @@ function pvClique(e){
   if(!b || !pv) return;
   const a = b.dataset.a, av = pv.aviso;
   if(a==='fechar') return pvVoltar();
-  if(a==='fmeio'){ pv.meio = b.dataset.v; if(!pv.meio) pv.ym = ''; return pvRender(false); }
+  if(a==='fmeio'){ pv.meio = b.dataset.v; if(!pv.meio) pv.ym = ''; else if(!pv.ym) pv.ym = document.getElementById('fData').value.slice(0,7); return pvRender(false); } // escolhido o cartao, o mes ja vem o da data do lancamento
   if(a==='voltar' && (pv.fatura || pv.soAviso)) return pvVoltar();
   if(a==='salvarFatura') return pvSalvarFatura();
   if(a==='voltar'){ pv.tela = 'main'; pv.sheet = null; return pvRender(true); }

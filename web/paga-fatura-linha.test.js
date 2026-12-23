@@ -44,5 +44,6 @@ teste('ao voltar, a escolha vai para os campos e a linha; sem cartao o mes e lim
 teste('o voltar guarda a escolha e a tela nao tem rodape de criar', () => {
   assert.ok(app.includes('if(pv.paga){ pvGuardarPaga(); return fecharPrever(); }'));
   assert.ok(app.includes("pv.tela==='main' && !pv.paga ? pvBarra()"));
+  assert.ok(app.includes("else if(!pv.ym) pv.ym = document.getElementById('fData').value.slice(0,7)"), 'o mes vem preenchido ao escolher o cartao');
 });
 process.exit(falhas ? 1 : 0);
