@@ -84,9 +84,10 @@ func (s *Recorrencias) abrir(ctx context.Context, sid string, origem domain.Lanc
 		"ultimoId": copia["id"], "dataUltimo": proxima, "intervalo": float64(intervalo), "dia": float64(dia)})
 }
 
-// Iniciar abre a recorrencia de um lancamento recem-criado ja marcado (a marca ja foi gravada com ele, sem versao).
-func (s *Recorrencias) Iniciar(ctx context.Context, sid string, origem domain.Lancamento, intervalo int) error {
-	return s.abrir(ctx, sid, origem, intervalo, nil)
+// Iniciar abre a recorrencia de um lancamento recem-criado ja marcado (a marca ja foi gravada com ele, sem versao). aviso: nil herda o
+// do original; vazio deixa a copia sem aviso; preenchido (ja validado) vale para a primeira copia.
+func (s *Recorrencias) Iniciar(ctx context.Context, sid string, origem domain.Lancamento, intervalo int, aviso domain.Doc) error {
+	return s.abrir(ctx, sid, origem, intervalo, aviso)
 }
 
 // PontaMudouDeDia leva o item para a nova data da ponta (a data e parte da chave do lancamento). Lancamento que nao e ponta de nenhuma

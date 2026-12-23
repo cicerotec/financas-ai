@@ -16,7 +16,7 @@ como reais, não mexem no saldo, saem do Histórico e aparecem na aba **Futuros*
   (PREVISTO, CREDITANDO ou TRANSFERINDO), Repetir (Mensal, Trimestral, Semestral, Anual, "Outro intervalo" em meses ou
   anos, e "Repetir quantas vezes" de 1 a 36, por rodas) e Avisar no Telegram (lista que acumula, até 6 prazos; herda o
   do original), a prévia das datas e do total, e o botão fixo "Criar N eventos".
-- **Repetir ao lançar:** num evento futuro novo, "Total de ocorrências" cria este e as repetições já com o aviso.
+- **Repetir ao lançar:** a linha **Repetir** de "Mais" abre a tela cheia (Só este, N vezes ou Recorrente) com a linha Avisar; N vezes cria este e N cópias além deste, já com o aviso (`specs/repetir-lancar/`).
 - **Datas:** mesma data e hora do original; dia que não existe no mês vira o último, sempre a partir da data base
   (31/01 mensal: 28/02, 31/03, 30/04; 29/02 anual: 28/02/2029 e volta a 29/02 em 2032).
 - **Parcelas:** `2/10` na descrição vira `3/10`, `4/10`... (opcional) e a quantidade para no total.

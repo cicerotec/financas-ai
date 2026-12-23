@@ -8,7 +8,7 @@ Levantado em 2026-11-03 a partir de `web/js/app.js`, `web/api.js` e `backend/` (
 | # | Tela | Gesto | O que abre | Função | Quando aparece |
 |---|---|---|---|---|---|
 | E1 | Lançar (novo) | linha **Repetir** em "Mais" | blocos soltos no formulário (quantidade e intervalo) | `htmlRepeticao('fr')` | lançamento **novo** e **data futura** (`dataFuturaForm()`) |
-| E2 | Lançar (novo) | linha **🔁 Recorrente** em "Mais" | tela cheia só com o Repetir, rodapé Concluir / Não repetir | `abrirRecorrenciaForm` | lançamento **novo** (qualquer data) |
+| E2 (**substituída em 2026-12-23** pela linha única **Repetir**, `abrirRepetirLancar`) | Lançar (novo) | linha **🔁 Recorrente** em "Mais" | tela cheia só com o Repetir, rodapé Concluir / Não repetir | `abrirRecorrenciaForm` | lançamento **novo** (qualquer data) |
 | E3 | Lançar (novo e edição) | caixa **🔔 Avisar no Telegram** em "Mais" | caixa + dias + "Insistir" soltos no formulário | `htmlAviso('f')` | **data futura**, novo ou edição |
 | E4 | Lançar (edição) | **Editar** de um lançamento | o formulário com o aviso preenchido; "Mais" abre sozinho se houver nota ou aviso | `iniciarEdicao` | Repetir e Recorrente **somem**; aviso só com data futura |
 | E5 | Lançar (cópia) | **Copiar** do Histórico ou de Futuros | formulário novo; o aviso é **limpo** e a repetição volta a 1 | `iniciarCopia` | como E1 a E3 |
@@ -64,7 +64,7 @@ descrição e valor do `pv.base` (que, na fatura, é um lançamento montado só 
 
 | # | Premissa | Depende de | Se a outra deixar de valer |
 |---|---|---|---|
-| P1 | O Recorrente criado pelo Lançar herda o aviso do original | o Lançar **só mostra o aviso com data futura** | com a data de hoje o original ganharia um aviso sem sentido; o servidor o grava sem olhar a data |
+| P1 (**resolvida em 2026-12-23**: servidor S1/S2 de `specs/repetir-lancar/`) | O Recorrente criado pelo Lançar herda o aviso do original | o Lançar **só mostra o aviso com data futura** | com a data de hoje o original ganharia um aviso sem sentido; o servidor o grava sem olhar a data |
 | P2 | A marca 🔔 só aparece para previsto (`chipAviso`) | o servidor **marca `previsto` pela data futura** | um aviso gravado num lançamento de hoje não aparece em lugar nenhum da tela |
 | P3 | O Lançar pede "Total de ocorrências (**com este**)" e o Prever "quantas vezes **além deste**" | cada tela tem o seu texto | trocar o texto muda o sentido de um número que o dono já usa |
 | P4 | `iniciarEdicao` abre "Mais" sozinho quando há aviso e confia em `atualizarCampoFatura()` para mostrar o aviso só com data futura | a regra de data futura | sem ela, a edição de um lançamento de hoje mostraria o aviso |
