@@ -86,7 +86,7 @@ type Lancamentos struct {
 
 // IniciadorRecorrencia abre a recorrencia (item e primeira copia) de um lancamento recem-criado com recorrente.
 type IniciadorRecorrencia interface {
-	Iniciar(ctx context.Context, sid string, origem domain.Lancamento, intervalo int) error
+	Iniciar(ctx context.Context, sid string, origem domain.Lancamento, intervalo int, aviso domain.Doc) error
 	// PontaMudouDeDia acompanha a ponta quando ela troca de data (a data faz parte da chave do lancamento).
 	PontaMudouDeDia(ctx context.Context, sid, id, novaData string) error
 }
@@ -147,12 +147,27 @@ func (s *Lancamentos) Criar(ctx context.Context, sid, sub string, body domain.La
 	if temMarca {
 		body["recorrente"] = domain.Doc{"intervalo": float64(intervalo)}
 	}
+	// O aviso pedido e conferido e normalizado aqui, antes da criacao: criar o descarta quando o lancamento nao e previsto (S1) e a primeira
+	// copia da recorrencia ainda precisa dele (S2). null no corpo vale "sem aviso".
+	if err := domain.ValidarAviso(body); err != nil {
+		return nil, &ErroValidacao{err.Error()}
+	}
+	avisoPedido, _ := body["aviso"].(domain.Doc)
 	criado, err := s.criar(ctx, sid, sub, body, confirma, "")
 	if err != nil {
 		return nil, err
 	}
 	if temMarca && s.rec != nil {
-		if err := s.rec.Iniciar(ctx, sid, criado, intervalo); err != nil {
+		// Original previsto: a copia herda o aviso dele (nil). Original que nao e previsto (hoje ou passado) nao guarda aviso; a copia leva o
+		// pedido, ou nenhum.
+		var aviso domain.Doc
+		if !domain.EhPrevisto(criado) {
+			aviso = domain.Doc{}
+			if avisoPedido != nil {
+				aviso = avisoPedido
+			}
+		}
+		if err := s.rec.Iniciar(ctx, sid, criado, intervalo, aviso); err != nil {
 			log.Println("post tx: abrir recorrencia:", err)
 			return nil, ErrSalvar
 		}
@@ -179,6 +194,9 @@ func (s *Lancamentos) criar(ctx context.Context, sid, sub string, body domain.La
 		return nil, err
 	}
 	s.derivar(body)
+	if !domain.EhPrevisto(body) { // aviso so existe para o que ainda vai acontecer: data de hoje ou passada nao guarda aviso (S1 do repetir-lancar)
+		delete(body, "aviso")
+	}
 	agora := time.Now().UTC().Format(formatoTempo)
 	if id == "" {
 		id = domain.NovoID()
