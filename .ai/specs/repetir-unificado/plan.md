@@ -25,6 +25,10 @@ Cada fase é um PR, uma branch a partir da `develop`. A trilha A não precisa de
 
 ## Trilha B, o redesenho (só depois das decisões e de uma demo completa)
 
+**Atualização de 2026-12-23:** a trilha B começou pelo Lançar, em fatias. A **fatia 1 (Lançar, lançamento novo e cópia)** tem demo aprovada (`demo-lancar-v10-repetir-unificado`) e roteiro próprio em
+[`../repetir-lancar/`](../repetir-lancar/intent.md). Responde as perguntas 1 (seletor único dentro de uma tela), 4 (Repetir sempre visível; em Só este o aviso só com data futura, em N vezes e Recorrente em qualquer
+data; "além deste") e 6 (Copiar abre formulário novo e limpo). Continuam abertas, para a fatia 2 (Histórico e Futuros): 2, 3, 7 e 8; a 5 (edição) fica como hoje até haver demo.
+
 Nada é decidido aqui. O que existe é uma exploração (as três demos de 2026-11-03), que cobre só uma parte do inventário.
 
 ### Perguntas ao dono (cada uma aponta as linhas do inventário que ela mexe)
