@@ -57,7 +57,8 @@ function atualizarCampoFatura(){
 // Aviso de "sem canal ativo" (spec telegram-vinculo, R19): a dica aparece quando a pessoa marca o aviso e o espaco nao tem Telegram nem aparelho ligado. "Continuar assim" a
 // esconde ate marcar de novo; o salvar nunca e bloqueado. O estado dos canais vem de GET /me (canais) e so e exibido aqui (js/canais.js).
 const avisoDispensado = {f:false, pv:false};
-const avisoVisivel = { f: ()=>dataFuturaForm(), pv: ()=>true };
+// No Lancar novo o aviso mora na tela Repetir (formRep); a caixa Avisar do formulario so existe na edicao, com data futura.
+const avisoVisivel = { f: ()=>!!editandoId && dataFuturaForm(), pv: ()=>true };
 function htmlAviso(p){
   const dias = [[7,'7 dias antes'],[3,'3 dias antes'],[1,'1 dia antes'],[0,'No dia']];
   return `<div id="${p}AvisoWrap" class="hidden">
@@ -110,7 +111,7 @@ function ligarAviso(p, aoMudar){
   });
   document.getElementById(p+'AvisoWrap').addEventListener('change', e=>{ if(e.target.id!==p+'Avisar' && aoMudar) aoMudar(); });
 }
-function atualizarCampoAviso(){ atualizarAviso('f'); atualizarCampoRepetir(); }
+function atualizarCampoAviso(){ atualizarAviso('f'); atualizarLinhaRep(); }
 // Chamado quando o estado dos canais mudou (a janela Ligar um canal fechou ou concluiu): as telas de aviso, o cartao do Telegram e o do aparelho leem de novo.
 function atualizarCanais(){
   atualizarCampoAviso();
@@ -124,48 +125,7 @@ function lerAvisoDoFormulario(){ return lerAviso('f'); }
 function preencherAvisoNoFormulario(aviso){ preencherAviso('f', aviso); }
 
 // ---------- repeticao de eventos futuros (Prever, Estender e "Repetir" ao lancar) ----------
-// Controles de quantidade e periodicidade; a logica de datas fica em recorrencia.js (testada em node).
-function htmlRepeticao(p, o){
-  const radios = Recorrencia.INTERVALOS.map(i=>`<label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="radio" name="${p}Meses" value="${i.meses}" ${i.meses===1?'checked':''} style="width:auto;"> ${i.rotulo}</label>`).join('');
-  return `<div id="${p}Repeticao">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
-      <label for="${p}Qtd" style="margin:0;">${o.rotuloQtd}</label>
-      <input type="number" id="${p}Qtd" min="1" max="${Recorrencia.MAX_OCORRENCIAS}" value="${o.qtd}" inputmode="numeric" style="width:76px;">
-      ${[1,3,6,12].map(n=>`<button type="button" class="ghost" data-qtd-rapida="${n}" data-p="${p}" style="padding:2px 10px;">${n}</button>`).join('')}
-    </div>
-    <label style="margin-top:8px;">A cada</label>
-    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;">
-      ${radios}
-      <label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="radio" name="${p}Meses" value="0" style="width:auto;"> Outro</label>
-      <input type="number" id="${p}Outro" min="1" max="${Recorrencia.MAX_INTERVALO_MESES}" placeholder="meses" inputmode="numeric" class="hidden" style="width:90px;">
-    </div>
-  </div>`;
-}
-function ligarRepeticao(p, aoMudar){
-  const raiz = document.getElementById(p+'Repeticao');
-  raiz.addEventListener('change', e=>{
-    if(e.target.name === p+'Meses') document.getElementById(p+'Outro').classList.toggle('hidden', e.target.value !== '0');
-    if(aoMudar) aoMudar();
-  });
-  raiz.addEventListener('input', ()=>{ if(aoMudar) aoMudar(); });
-  raiz.addEventListener('click', e=>{
-    const b = e.target.closest('button[data-qtd-rapida]');
-    if(b && b.dataset.p === p){ document.getElementById(p+'Qtd').value = b.dataset.qtdRapida; if(aoMudar) aoMudar(); }
-  });
-}
-function lerRepeticao(p){
-  const quantidade = parseInt(document.getElementById(p+'Qtd').value, 10);
-  const sel = document.querySelector(`input[name="${p}Meses"]:checked`);
-  let meses = sel ? parseInt(sel.value, 10) : 1;
-  if(meses === 0) meses = parseInt(document.getElementById(p+'Outro').value, 10);
-  return {quantidade, intervaloMeses: meses};
-}
-function definirIntervalo(p, meses){
-  const radio = [...document.querySelectorAll(`input[name="${p}Meses"]`)].find(r=>parseInt(r.value,10)===meses && meses>0);
-  if(radio){ radio.checked = true; document.getElementById(p+'Outro').classList.add('hidden'); return; }
-  document.querySelector(`input[name="${p}Meses"][value="0"]`).checked = true;
-  const o = document.getElementById(p+'Outro'); o.classList.remove('hidden'); o.value = meses;
-}
+// A logica de datas fica em recorrencia.js (testada em node); as telas sao as de tela cheia (pv), mais abaixo.
 function novoSerieId(){
   return 'ser' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10).padEnd(8, '0');
 }
@@ -186,26 +146,8 @@ async function jaExisteIgual(doc, ignorarId){
 }
 function chavesExistentes(){ return new Set(lancamentosCache.concat(futurosLista()).filter(x=>!x.oculto).map(Recorrencia.chaveDuplicado)); }
 
-// Repeticao ao lancar: so em evento futuro novo (na edicao nao aparece). "Total de ocorrencias" inclui o proprio lancamento.
-function atualizarCampoRepetir(){
-  const w = document.getElementById('fRepetirWrap');
-  if(!w) return;
-  const mostrar = !editandoId && dataFuturaForm();
-  w.classList.toggle('hidden', !mostrar);
-  if(mostrar) atualizarDicaRepeticao();
-}
-function atualizarDicaRepeticao(){
-  const dica = document.getElementById('fRepetirDica');
-  const r = lerRepeticao('fr');
-  if(!(r.quantidade > 1)){ dica.textContent = 'Total 1 = só este evento. Aumente para criar as repetições já com o aviso acima.'; return; }
-  const erro = Recorrencia.validar(r.intervaloMeses, r.quantidade - 1);
-  if(erro){ dica.textContent = erro; return; }
-  const base = new Date(document.getElementById('fData').value || Date.now());
-  if(isNaN(base)){ dica.textContent = ''; return; }
-  const datas = Recorrencia.gerarDatas(base, r.intervaloMeses, r.quantidade - 1);
-  dica.textContent = `Cria este e mais ${datas.length} (${Recorrencia.rotuloIntervalo(r.intervaloMeses)}), até ${datas[datas.length-1].toLocaleDateString('pt-BR')}.`;
-}
-
+// Repetir ao lancar (spec repetir-lancar): uma linha em Mais abre a tela cheia Repetir (so este, N vezes ou recorrente) com a linha Avisar.
+// Concluir guarda a escolha aqui (formRep) e nao grava nada; quem grava e o Salvar. O "e futuro" da tela so serve para mostrar: o servidor decide.
 // Cria os eventos um a um (o membro tambem pode: e o mesmo POST de um lancamento). Devolve quantos foram criados;
 // se um falhar, lanca o erro com .criados para a tela dizer onde parou.
 async function criarEventos(docs, aoProgredir){
@@ -220,12 +162,13 @@ async function criarEventos(docs, aoProgredir){
 }
 
 // ---------- recorrencia automatica de lancamentos (item 51) ----------
-// Tornar recorrente (Historico e Futuros), a linha Recorrente do Lancar e Parar recorrencia. A tela e a do Prever (tela cheia, linha
+// Tornar recorrente (Historico e Futuros) e Parar recorrencia (a tela Repetir do Lancar esta mais abaixo, em pvTelaLancar). A tela e a do Prever (tela cheia, linha
 // Repetir, intervalos e a roda do Outro intervalo), sem "Repetir quantas vezes": a recorrencia nao tem fim. Quem cria as copias e calcula as datas
 // e o servidor; aqui so ha a previa da primeira. Demos: .ai/demos/arquivo/demo-historico-v2-recorrencia.html, demo-lancar-v2-recorrencia.html e
 // demo-futuros-v2-recorrencia.html. Spec: .ai/specs/recorrencia/spec.md.
 let recAtivas = [];     // as recorrencias ativas (GET /recorrencias): a ponta de cada uma e o lancamento onde "Parar" aparece
-let formRec = null;     // Lancar: null = sem recorrencia; senao { meses }
+const novoFormRep = ()=>({modo:'uma', qtd:3, meses:1, aviso:{on:false, dias:[1,0], insistir:true}}); // modo: uma | vezes | rec; qtd = copias alem deste
+let formRep = novoFormRep();
 let recTimer;
 const capitalizar = s=>s.charAt(0).toUpperCase() + s.slice(1);
 // As recorrencias ativas sao do Historico e de Futuros (a acao "Parar recorrencia"): a subida e o Lancar nao as leem (item 61).
@@ -250,11 +193,18 @@ function chipRecorrente(l){
   const m = l.recorrente && l.recorrente.intervalo;
   return m ? ` <span class="rec-chip" title="Recorrente, ${esc(Recorrencia.rotuloIntervalo(m))}">🔁 ${esc(Recorrencia.rotuloIntervalo(m))}</span>` : '';
 }
-function atualizarLinhaRec(){
-  const v = document.getElementById('fRecValor');
-  if(v) v.textContent = formRec ? capitalizar(Recorrencia.rotuloIntervalo(formRec.meses)) : 'Não';
+function resumoRep(){
+  const f = formRep, sino = f.aviso.on ? ' · 🔔' : '';
+  if(f.modo === 'uma') return 'Não';
+  if(f.modo === 'vezes') return `${f.qtd}× ${Recorrencia.rotuloIntervalo(f.meses)}${sino}`;
+  return `🔁 ${capitalizar(Recorrencia.rotuloIntervalo(f.meses))}, sem fim${sino}`;
 }
-function atualizarCampoRec(){ document.getElementById('fRecWrap').classList.toggle('hidden', !!editandoId); } // marcar um lancamento que ja existe e a acao "Tornar recorrente"
+function atualizarLinhaRep(){
+  const v = document.getElementById('fRepValor');
+  if(v) v.textContent = resumoRep();
+}
+function atualizarCampoRep(){ document.getElementById('fRepWrap').classList.toggle('hidden', !!editandoId); } // repetir um lancamento que ja existe e a acao do Historico e de Futuros
+function resetarFormRep(){ formRep = novoFormRep(); atualizarLinhaRep(); atualizarCampoRep(); }
 function montarTc(rotulo){
   const el = document.createElement('div');
   el.className = 'tc'; el.id = 'tc';
@@ -271,7 +221,7 @@ function novoPvRec(base, rec, meses){
   // abre com o aviso que o lancamento ja tem; sem aviso, o padrao (no Lancar, desligado). Ao ativar, o servidor leva a escolha para a
   // primeira copia e, se o lancamento e previsto e nao venceu, para ele tambem (spec recorrencia, R17 e R19).
   const salvo = base.aviso && typeof base.aviso === 'object' ? base.aviso : null;
-  const padrao = rec.form ? {on:false, dias:[], insistir:false} : {on:true, dias:[1,0], insistir:true};
+  const padrao = {on:true, dias:[1,0], insistir:true};
   return {rec, base, ctx:{}, tela:'main', sheet:null, erro:'', ocupado:false, progresso:'', qtd:1, meses, dup:'pular',
     aviso: salvo ? {on:true, dias:Array.isArray(salvo.dias) ? [...salvo.dias] : [], insistir:salvo.insistir === true} : padrao};
 }
@@ -282,16 +232,13 @@ function abrirRecorrencia(id){
   pv = novoPvRec(l, {id}, 1);
   montarTc('Tornar recorrente');
 }
-function abrirRecorrenciaForm(){
+function abrirRepetirLancar(){
   fecharPrever();
-  pv = novoPvRec({}, {form:true}, formRec ? formRec.meses : 1);
+  pv = {lancar:true, base:{}, ctx:{}, tela:'main', sheet:null, erro:'', ocupado:false, progresso:'', dup:'pular',
+    modo:formRep.modo, qtd:formRep.qtd, meses:formRep.meses, aviso:JSON.parse(JSON.stringify(formRep.aviso))};
   montarTc('Repetir');
 }
-function pvBaseRec(){
-  if(!pv.rec.form) return pv.base;
-  const v = document.getElementById('fData').value;
-  return {dataEvento: (v ? new Date(v) : new Date()).toISOString(), descricao: document.getElementById('fDesc').value || '(sem descrição)', valor: Number.isFinite(lerValorForm()) ? String(lerValorForm()) : '', tipo: document.getElementById('fTipo').value};
-}
+function pvBaseRec(){ return pv.base; }
 function pvPreviaRec(){
   const b = pvBaseRec(), d = Recorrencia.proximaCopiaRecorrente(new Date(b.dataEvento), pv.meses, new Date());
   return d ? pvData(d) : '';
@@ -306,20 +253,16 @@ function pvTelaRecorrente(){
     (pv.erro ? `<div class="tc-erro" role="alert">${esc(pv.erro)}</div>` : '');
 }
 function pvTelaRepetirRec(){
-  const form = !!pv.rec.form, b = pvBaseRec();
   const ehPre = Recorrencia.INTERVALOS.some(i=>i.meses === pv.meses);
   let linhas = Recorrencia.INTERVALOS.map(i=>tcOpcao('radio','int',i.rotulo,i.meses===pv.meses,`data-m="${i.meses}"`)).join('');
   if(!ehPre) linhas += tcOpcao('radio','int',esc(capitalizar(Recorrencia.rotuloIntervalo(pv.meses))),true,`data-m="${pv.meses}"`);
-  const ctx = form ? `<p class="tc-ctx">${esc(b.descricao)} · R$ ${esc(String(b.valor||'0,00'))} · ${new Date(b.dataEvento).toLocaleDateString('pt-BR')}</p>` : '';
-  return tcCabeca('Repetir', form ? 'fechar' : 'voltar')+ctx+
+  return tcCabeca('Repetir','voltar')+
     `<div class="tc-card">${linhas}</div>`+
     '<div class="tc-card"><button type="button" class="tc-li" data-a="janela" data-tipo="int"><span class="t">Outro intervalo</span><span class="go" aria-hidden="true">›</span></button></div>'+
-    (form
-      ? `<p class="tc-nota">Ao salvar, a primeira cópia nasce em <b>${pvPreviaRec()}</b> e já aparece em Futuros. Depois, uma nova a cada vez que a última chega. Sem data final.<br>Cada cópia leva valor, meio de pagamento, tags, nota e aviso deste lançamento.</p>`
-      : `<p class="tc-nota">Próxima cópia: <b>${pvPreviaRec()}</b></p>`);
+    `<p class="tc-nota">Próxima cópia: <b>${pvPreviaRec()}</b></p>`;
 }
 async function ativarRecorrencia(){
-  if(!pv || !pv.rec || pv.rec.form || pv.ocupado || !db) return;
+  if(!pv || !pv.rec || pv.ocupado || !db) return;
   const l = pv.base, meses = pv.meses, aviso = Recorrencia.avisoDoEstado(pv.aviso);
   if(aviso === 'incompleto'){ pv.erro = 'Escolha pelo menos um prazo de aviso ou ligue "Insistir depois do vencimento".'; return pvRender(false); }
   pv.ocupado = true; pv.erro = ''; pvRender(false);
@@ -348,7 +291,7 @@ async function pararRecorrencia(id){
     toast(msgErro(err, 'Não foi possível parar a recorrência. Tente de novo.'), true);
   }
 }
-document.getElementById('fRecAbrir').addEventListener('click', abrirRecorrenciaForm);
+document.getElementById('fRepAbrir').addEventListener('click', abrirRepetirLancar);
 
 // ---------- Prever e Estender no padrao de telas (.ai/padrao-de-telas.md) ----------
 // Tela cheia com tres linhas-resumo (Status das copias, Repetir, Avisar), a previa das datas e o botao de
@@ -373,6 +316,7 @@ function pvData(iso){ return new Date(iso).toLocaleDateString('pt-BR'); }
 
 // Copias a criar, com o que ja existe marcado, a partir do estado das telas.
 function pvCalcular(){
+  if(pv.lancar) return pvCalcularLancar();
   if(pv.rec){ // recorrencia: a unica copia que a tela mostra e a primeira, na data da previa
     const d = Recorrencia.proximaCopiaRecorrente(new Date(pvBaseRec().dataEvento), pv.meses, new Date());
     return {docs:[{...pv.base, dataEvento:(d || new Date()).toISOString()}], iguais:new Set(), erro:''};
@@ -461,8 +405,67 @@ function pvTelaRepetirLote(){
     (c.erro ? '' : `<p class="tc-nota">Datas${ex ? ' de ' + esc(ex.descricao) : ''}: <b>${datas}</b></p>`);
 }
 
+// ---- Repetir do Lancar (spec repetir-lancar, demo v10): Só este · N vezes · Recorrente, com a linha Avisar ----
+const SVG_REP = p=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px">${p}</svg>`;
+const IC_PILHA = SVG_REP('<rect x="3" y="3" width="14" height="5" rx="1.5"/><rect x="7" y="9.5" width="14" height="5" rx="1.5"/><rect x="3" y="16" width="14" height="5" rx="1.5"/>');
+const IC_REC = SVG_REP('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>');
+function formDataLancar(){ const v = document.getElementById('fData').value; return v ? new Date(v) : new Date(); }
+// A data da primeira copia (ou do proprio lancamento) que a tela mostra. Quem cria as copias e decide o que e futuro e o servidor.
+function pvCalcularLancar(){
+  const ini = formDataLancar(), hoje = new Date();
+  const ref = pv.modo === 'uma' ? ini : pv.modo === 'rec' ? (Recorrencia.proximaCopiaRecorrente(ini, pv.meses, hoje) || ini) : Recorrencia.somarMeses(ini, pv.meses);
+  let erro = pv.modo === 'uma' ? null : Recorrencia.validar(pv.meses, pv.modo === 'vezes' ? pv.qtd : 1);
+  if(!erro && Recorrencia.avisoDoEstado(pv.aviso) === 'incompleto') erro = 'Escolha pelo menos um prazo de aviso ou ligue "Insistir depois do vencimento".';
+  return {docs:[{dataEvento:ref.toISOString()}], iguais:new Set(), erro:erro || ''};
+}
+function pvTelaLancar(){
+  const c = pv.calc = pvCalcularLancar(), ini = formDataLancar(), futura = dataFuturaForm();
+  const v = lerValorForm(), valor = Number.isFinite(v) ? Math.abs(v) : 0;
+  const rot = {uma:'Só este', vezes:`${IC_PILHA} ${pv.qtd} vezes`, rec:`${IC_REC} Recorrente`};
+  const intervalo = tcLinha('rep','Intervalo',esc(capitalizar(Recorrencia.rotuloIntervalo(pv.meses))));
+  let h = tcCabeca('Repetir','fechar');
+  h += `<p class="tc-ctx">${esc(document.getElementById('fDesc').value || '(sem descrição)')} · ${fmtMoeda(valor)} · ${esc(document.getElementById('fStatus').value)} · ${ini.toLocaleDateString('pt-BR')}</p>`;
+  h += '<div class="seg" role="radiogroup" aria-label="Repetição">'+['uma','vezes','rec'].map(m=>`<button type="button" role="radio" aria-checked="${pv.modo===m}" data-a="modo" data-m="${m}">${rot[m]}</button>`).join('')+'</div>';
+  if(pv.modo === 'vezes') h += `<div class="tc-card">${intervalo}<button type="button" class="tc-li" data-a="janela" data-tipo="qtd"><span class="t"><b>Repetir quantas vezes</b><span class="s">Além deste lançamento</span></span><span style="color:var(--muted)">${pv.qtd}</span><span class="go" aria-hidden="true">›</span></button></div>`;
+  if(pv.modo === 'rec') h += `<div class="tc-card">${intervalo}</div>`;
+  const semAviso = pv.modo === 'uma' && !futura;
+  h += `<div class="tc-card">${semAviso
+    ? '<div class="tc-li desl"><span class="t"><b>Avisar</b><span class="s">Só com data futura, ou escolha Repetir ou Recorrente</span></span></div>'
+    : tcLinha('avi','Avisar',Recorrencia.fraseAviso(pv.aviso))}</div>`;
+  if(pv.modo === 'uma'){
+    h += `<p class="tc-nota">Cria só este lançamento, sem cópias.${futura ? ' O aviso vale para ele.' : ''}</p>`;
+  }else if(pv.modo === 'vezes'){
+    const datas = Recorrencia.gerarDatas(ini, pv.meses, pv.qtd), n = datas.length;
+    const lista = datas.slice(0,4).map(d=>pvData(d)).join(', ') + (n>4 ? ` e mais ${n-4}` : '');
+    const hojeDia = Recorrencia.diaLocal(new Date()), nFut = datas.filter(d=>Recorrencia.diaLocal(d) > hojeDia).length;
+    h += `<p class="tc-nota">Cria <b>${n}</b> evento${n===1?'':'s'}: <b>${lista}</b><br>Total <b>${fmtMoeda(valor*n)}</b><br>Dia que não existe no mês vira o último (31/01 mensal: 28/02, 31/03).`+
+      (pv.aviso.on ? `<br>Aviso: ${nFut} de ${n} ${n===1?'cópia tem data futura e será avisada':'cópias têm data futura e serão avisadas'}${futura ? ', e este lançamento também' : ''}.` : '')+'</p>';
+  }else{
+    h += `<p class="tc-nota">Ao salvar, a próxima cópia nasce em <b>${pvData(c.docs[0].dataEvento)}</b> e já aparece em Futuros. Depois, uma nova a cada vez que a última chega. Sem data final.<br>Cada cópia leva valor, meio de pagamento, tags e nota deste lançamento.`+
+      (pv.aviso.on ? `<br>Aviso: a primeira cópia será avisada${futura ? ', e este lançamento também' : ''}.` : '')+'</p>';
+  }
+  const msg = pv.erro || c.erro;
+  if(msg) h += `<div class="tc-erro" role="alert">${esc(msg)}</div>`;
+  return h;
+}
+function pvTelaIntervalo(){
+  const ehPre = Recorrencia.INTERVALOS.some(i=>i.meses === pv.meses);
+  let linhas = Recorrencia.INTERVALOS.map(i=>tcOpcao('radio','int',i.rotulo,i.meses===pv.meses,`data-m="${i.meses}"`)).join('');
+  if(!ehPre) linhas += tcOpcao('radio','int',esc(capitalizar(Recorrencia.rotuloIntervalo(pv.meses))),true,`data-m="${pv.meses}"`);
+  return tcCabeca('Intervalo','voltar')+`<div class="tc-card">${linhas}</div>`+
+    '<div class="tc-card"><button type="button" class="tc-li" data-a="janela" data-tipo="int"><span class="t">Outro intervalo</span><span class="go" aria-hidden="true">›</span></button></div>';
+}
+function pvConcluirLancar(){
+  const c = pvCalcularLancar();
+  if(c.erro){ pv.erro = c.erro; return pvRender(false); }
+  formRep = {modo:pv.modo, qtd:pv.qtd, meses:pv.meses, aviso:JSON.parse(JSON.stringify(pv.aviso))};
+  atualizarLinhaRep();
+  fecharPrever();
+}
+
 function pvTelaPrincipal(){
-  if(pv.rec) return pv.rec.form ? pvTelaRepetirRec() : pvTelaRecorrente();
+  if(pv.lancar) return pvTelaLancar();
+  if(pv.rec) return pvTelaRecorrente();
   if(pv.lote) return pvTelaLote();
   const c = pv.calc = pvCalcular(), b = pv.base, qtd = c.docs.length;
   const valor = Math.abs(valorAssinado(b));
@@ -482,7 +485,7 @@ function pvTelaPrincipal(){
   return h;
 }
 function pvBarra(){
-  if(pv.rec && pv.rec.form) return `<div class="tc-barra tc-barra-dupla">${formRec ? '<button type="button" class="tc-sec" data-a="tirarRec">Não repetir</button>' : ''}<button type="button" class="tc-criar" data-a="concluirRec">Concluir</button></div>`;
+  if(pv.lancar) return '<div class="tc-barra"><button type="button" class="tc-criar" data-a="concluir">Concluir</button></div>';
   if(pv.rec) return `<div class="tc-barra"><button type="button" class="tc-criar" id="tcCriar" data-a="ativarRec" aria-busy="${pv.ocupado}">${pv.ocupado ? 'Ativando…' : 'Ativar recorrência'}</button></div>`;
   const c = pv.calc;
   const n = c ? c.docs.length - (pv.lote && pv.dup==='pular' ? c.iguais.size : 0) : 0;
@@ -491,6 +494,7 @@ function pvBarra(){
   return `<div class="tc-barra"><button type="button" class="tc-criar" id="tcCriar" data-a="criar" aria-busy="${pv.ocupado}">${rotulo}</button></div>`;
 }
 function pvTelaRepetir(){
+  if(pv.lancar) return pvTelaIntervalo();
   if(pv.rec) return pvTelaRepetirRec();
   if(pv.lote) return pvTelaRepetirLote();
   const ehPre = Recorrencia.INTERVALOS.some(i=>i.meses===pv.meses);
@@ -518,16 +522,19 @@ function pvTelaAvisar(){
     : `<button type="button" class="tc-li" data-a="janela" data-tipo="prazo"><span class="t">Outro prazo<span class="s">${n} de ${max} prazos</span></span><span class="go" aria-hidden="true">›</span></button>`;
   const venc = new Date((c.docs[0] || pv.base).dataEvento);
   const datas = [...av.dias].sort((a,b)=>b-a).map(d=>{ const x = new Date(venc); x.setDate(x.getDate()-d); return `<b>${pvData(x)}</b>`; }).join(', ');
+  const dn = pv.lancar && pv.modo !== 'uma'; // Repetir do Lancar com copias
   return tcCabeca('Avisar','voltar')+
+    (pv.lancar ? `<p class="tc-ctx">${esc(document.getElementById('fDesc').value || '(sem descrição)')} · ${fmtMoeda(Math.abs(lerValorForm()) || 0)}</p>` : '')+
     (pv.fatura ? `<p class="tc-ctx">${pv.fatura.padrao ? 'Aviso padrão' : 'Fatura ' + esc(pv.fatura.rotulo)} · ${esc(pv.fatura.meio)}</p>` : '')+
     `<div class="tc-card">${tcInterruptor('sw','Avisar','',av.on)}</div>`+
     (av.on
       ? `<div id="avDica"></div><div class="tc-card">${lista}</div><div class="tc-card">${outro}</div>`+
         `<div class="tc-card">${tcInterruptor('ins','Insistir depois do vencimento','Avisa todo dia, até pagar',av.insistir)}</div>`+
-        (pv.rec ? `<p class="tc-nota">Vale para a primeira cópia; as seguintes herdam o aviso, cada uma pelo seu vencimento.</p>${pvBalao(c)}` : pv.fatura && pv.fatura.padrao
+        (dn ? `<p class="tc-nota">Vale para a primeira cópia${dataFuturaForm() ? ', além deste lançamento' : ''}; as seguintes herdam o aviso, cada uma pelo seu vencimento.</p>${pvBalao(c)}`
+          : pv.rec ? `<p class="tc-nota">Vale para a primeira cópia; as seguintes herdam o aviso, cada uma pelo seu vencimento.</p>${pvBalao(c)}` : pv.fatura && pv.fatura.padrao
           ? `<p class="tc-nota">Para cada fatura, avisa ${datas||'nenhum prazo'}${av.insistir?' e todo dia depois':''} do vencimento. Vale quando a fatura ganha o vencimento.</p>${pvBalao(c)}`
           : `<p class="tc-nota">Para um vencimento em ${pvData(venc)}, avisa em ${datas||'nenhum dia'}${av.insistir?' e todo dia depois':''}.</p>${pvBalao(c)}`)
-      : `<p class="tc-nota">${pv.rec ? 'Sem aviso, as cópias só aparecem em Futuros.' : pv.fatura && pv.fatura.padrao ? 'Sem aviso padrão, as faturas novas ficam sem aviso até você ligar em Futuros.' : 'Sem aviso, o lançamento só aparece em Futuros.'}</p>`)+
+      : `<p class="tc-nota">${pv.rec || dn ? 'Sem aviso, as cópias só aparecem em Futuros.' : pv.fatura && pv.fatura.padrao ? 'Sem aviso padrão, as faturas novas ficam sem aviso até você ligar em Futuros.' : 'Sem aviso, o lançamento só aparece em Futuros.'}</p>`)+
     (pv.erro ? `<div class="tc-erro" role="alert">${esc(pv.erro)}</div>` : '');
 }
 
@@ -655,8 +662,8 @@ function pvClique(e){
   if(a==='ir'){ pv.tela = b.dataset.to; pv.erro = ''; return pvRender(true); }
   if(a==='criar') return pvCriar();
   if(a==='ativarRec') return ativarRecorrencia();
-  if(a==='concluirRec'){ formRec = {meses:pv.meses}; atualizarLinhaRec(); return fecharPrever(); }
-  if(a==='tirarRec'){ formRec = null; atualizarLinhaRec(); return fecharPrever(); }
+  if(a==='concluir') return pvConcluirLancar();
+  if(a==='modo'){ pv.modo = b.dataset.m; pv.erro = ''; return pvRender(false); }
   if(a==='num'){ pv.numerar = !pv.numerar; return pvRender(false); }
   if(a==='swRep'){ pv.rep = !pv.rep; return pvRender(false); }
   if(a==='dest'){ pv.lote.dest = parseInt(b.dataset.v,10); pv.tela = 'main'; return pvRender(true); }
@@ -1966,10 +1973,7 @@ function ligarLancar(){
 function setupHandlers(){
   ligarLancar();
   document.getElementById('fAvisoMount').innerHTML = htmlAviso('f');
-  document.getElementById('fRepetirMount').innerHTML = htmlRepeticao('fr', {qtd:1, rotuloQtd:'Total de ocorrências (com este)'});
   ligarAviso('f');
-  ligarRepeticao('fr', atualizarDicaRepeticao);
-  document.getElementById('fData').addEventListener('change', atualizarDicaRepeticao);
   document.getElementById('fData').addEventListener('change', atualizarCampoFatura);
   document.getElementById('fStatus').addEventListener('change', ()=>{
     document.getElementById('fFatura').value = String(ajustePadrao(document.getElementById('fStatus').value));
@@ -2142,27 +2146,31 @@ async function salvarLancamentoInterno(){
   }
   const marca = marcaDoFormulario();
   if(marca) doc.pagaFatura = marca; else if(editandoId) doc.pagaFatura = null; // na edicao, sem escolha tira a marca
-  const aviso = lerAvisoDoFormulario();
-  if(aviso === 'incompleto'){ await avisar("Marque pelo menos um dia de aviso ou \"Insistir todo dia\"."); return; }
-  if(aviso) doc.aviso = aviso;
-  else if(editandoId && dataFuturaForm()) doc.aviso = null; // desligou o aviso na edicao
-  if(!editandoId && formRec) doc.recorrente = {intervalo: formRec.meses}; // o servidor cria a primeira copia junto com o lancamento
-  // repeticao (so evento futuro novo): este + as copias, ligados por uma serie
+  if(editandoId){
+    const aviso = lerAvisoDoFormulario();
+    if(aviso === 'incompleto'){ await avisar("Marque pelo menos um dia de aviso ou \"Insistir todo dia\"."); return; }
+    if(aviso) doc.aviso = aviso;
+    else if(dataFuturaForm()) doc.aviso = null; // desligou o aviso na edicao
+  }else{
+    // Lancamento novo: o aviso e a repeticao vem da tela Repetir (formRep). Sem data futura o "so este" nao leva aviso; o servidor confere de novo (S1).
+    const aviso = Recorrencia.avisoDoEstado(formRep.aviso);
+    if(aviso === 'incompleto'){ await avisar("Marque pelo menos um dia de aviso ou \"Insistir todo dia\"."); return; }
+    if(aviso && (formRep.modo !== 'uma' || dataFuturaForm())) doc.aviso = aviso;
+    if(formRep.modo === 'rec') doc.recorrente = {intervalo: formRep.meses}; // o servidor cria a primeira copia junto com o lancamento
+  }
+  // repeticao "N vezes" (so lancamento novo): este + as copias, ligados por uma serie
   let copias = [];
-  if(!editandoId && dataFuturaForm()){
-    const rep = lerRepeticao('fr');
-    if(rep.quantidade > 1){
-      const erroRep = Recorrencia.validar(rep.intervaloMeses, rep.quantidade - 1);
-      if(erroRep){ await avisar(erroRep); return; }
-      const serieId = novoSerieId();
-      doc.serie = {id: serieId, indice: 1, intervalo: rep.intervaloMeses};
-      copias = Recorrencia.montarCopias(doc, {intervaloMeses:rep.intervaloMeses, quantidade:rep.quantidade-1, status:statusEscolhido,
-        aviso: doc.aviso || null, numerar:false, serieId, indiceInicial:2});
-      await lerDadosParaDuplicados();
-      const existentes = chavesExistentes();
-      const iguais = copias.filter(c=>existentes.has(Recorrencia.chaveDuplicado(c))).length;
-      if(iguais && !(await confirmarModal(`${iguais} das repetições já existem (mesma forma de pagamento, descrição, valor, meio de pagamento e dia). Criar mesmo assim?`))) return;
-    }
+  if(!editandoId && formRep.modo === 'vezes'){
+    const erroRep = Recorrencia.validar(formRep.meses, formRep.qtd);
+    if(erroRep){ await avisar(erroRep); return; }
+    const serieId = novoSerieId();
+    doc.serie = {id: serieId, indice: 1, intervalo: formRep.meses};
+    copias = Recorrencia.montarCopias(doc, {intervaloMeses:formRep.meses, quantidade:formRep.qtd, status:statusEscolhido,
+      aviso: doc.aviso || null, numerar:false, serieId, indiceInicial:2});
+    await lerDadosParaDuplicados();
+    const existentes = chavesExistentes();
+    const iguais = copias.filter(c=>existentes.has(Recorrencia.chaveDuplicado(c))).length;
+    if(iguais && !(await confirmarModal(`${iguais} das repetições já existem (mesma forma de pagamento, descrição, valor, meio de pagamento e dia). Criar mesmo assim?`))) return;
   }
   const jaExiste = await jaExisteIgual(doc, editandoId);
   if(jaExiste && !(await confirmarModal("Já existe um lançamento igual (mesma forma de pagamento, descrição, valor, meio de pagamento e data). Salvar mesmo assim?"))) return;
@@ -2228,7 +2236,7 @@ function definirStatusDoFormulario(status, soDaLista){
 }
 function limparFormulario(){
   travarFormulario('');
-  formRec = null; atualizarLinhaRec(); atualizarCampoRec();
+  resetarFormRep();
   definirMarcaDoFormulario(null);
   [...document.querySelectorAll('#fStatus option[data-extra]')].forEach(o=>o.remove());
   document.getElementById('notaLivre').value='';
@@ -2241,7 +2249,6 @@ function limparFormulario(){
   document.getElementById('fFatura').value = String(ajustePadrao(document.getElementById('fStatus').value));
   document.getElementById('fEstimado').checked = false;
   preencherAvisoNoFormulario(null);
-  if(document.getElementById('frQtd')){ document.getElementById('frQtd').value = '1'; definirIntervalo('fr', 1); }
   atualizarCampoFatura();
   renderTagPicker();
 }
@@ -2757,7 +2764,7 @@ function iniciarEdicao(id){
   const origem = abaAtual();
   abaOrigemEdicao = origem === 'lancar' ? null : origem;
   editandoId = id;
-  formRec = null; atualizarLinhaRec(); atualizarCampoRec();
+  resetarFormRep();
   definirMarcaDoFormulario(l.pagaFatura || null);
   definirStatusDoFormulario(l.status, false);
   document.getElementById('fFatura').value = String(ajusteEfetivo(l));
@@ -2788,7 +2795,7 @@ function iniciarCopia(id){
   if(!l) return;
   editandoId = null; assinaturaEdicao = null;
   travarFormulario('');
-  formRec = null; atualizarLinhaRec(); atualizarCampoRec();
+  resetarFormRep();
   document.getElementById('btnSalvar').textContent = 'Salvar lançamento';
   document.getElementById('btnCancelarEdicao').classList.add('hidden');
   document.getElementById('notaLivre').value = '';

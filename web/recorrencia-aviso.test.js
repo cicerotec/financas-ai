@@ -39,9 +39,7 @@ teste('abre com o aviso que o lancamento ja tem', () => {
 teste('lancamento sem aviso: o padrao de sempre (ligado, 1 dia e no dia, insiste)', () => {
   igual(abrir({}).aviso, { on: true, dias: [1, 0], insistir: true });
 });
-teste('o Lancar (formulario) segue desligado', () => {
-  igual(abrir({}, { form: true }).aviso, { on: false, dias: [], insistir: false });
-});
+// O Lancar (aviso desligado ao abrir) e testado em repetir-lancar.test.js.
 teste('previsto: a nota diz que o aviso vale tambem para este lancamento', () => {
   const t = tela({ descricao: 'Luz', previsto: true });
   assert.ok(t.includes('se este lançamento ainda não venceu, para ele também'), t);

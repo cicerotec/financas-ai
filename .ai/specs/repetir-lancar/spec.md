@@ -2,7 +2,7 @@
 
 Roteiro verificável do [`intent.md`](intent.md) e do [`plan.md`](plan.md). Demo: [`demo-lancar-v10-repetir-unificado`](../../demos/demo-lancar-v10-repetir-unificado.html) (aprovada em 2026-12-23).
 
-**Estado:** rascunho para aprovação (2026-12-23). Regras de tela (T) e de servidor (S). Cada premissa do `plan.md` tem a sua regra (P1 → S2; N1 → S1; N2 → T11 e S1; N3 → S1 e T10; N4 → T12; N5 → T15; N6 → T6).
+**Estado:** aprovado pelo dono e implementado em 2026-12-23 (servidor S1/S2 com testes em `backend/repetir_lancar_test.go`; tela em `web/js/app.js`, testes em `web/repetir-lancar.test.js`). Falta a conferência do dono no `dev` (RL-F11). Regras de tela (T) e de servidor (S). Cada premissa do `plan.md` tem a sua regra (P1 → S2; N1 → S1; N2 → T11 e S1; N3 → S1 e T10; N4 → T12; N5 → T15; N6 → T6).
 
 ## Regras de tela (lançamento novo e cópia)
 

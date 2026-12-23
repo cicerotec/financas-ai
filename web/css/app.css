@@ -346,6 +346,7 @@ div.tc-li{cursor:default;}
 .tc-li .s{display:block;color:var(--muted);font-size:13px;}
 .tc-li .go{color:var(--faint);font-size:22px;}
 .tc-li.cheio{opacity:.75;}
+.tc-li.desl{opacity:.55;}
 .tc-li.cheio .s{color:var(--danger);}
 .tc-ck{width:28px;height:28px;border-radius:50%;background:var(--ck);display:flex;align-items:center;justify-content:center;color:var(--accent-ink);font-size:16px;font-weight:700;flex:none;}
 .tc-ck.on{background:var(--accent);}
