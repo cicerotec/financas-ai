@@ -36,7 +36,8 @@ type LancamentosDaRecorrencia interface {
 	// CriarCopia grava a copia com o id dela; criada=false diz que ja existia (inclusive a apagada).
 	CriarCopia(ctx context.Context, sid, criadoPor string, copia domain.Lancamento) (criada bool, err error)
 	// AlterarMarca poe (marca != nil) ou tira (nil) o recorrente de um lancamento, como uma alteracao do dono (grava versao).
-	AlterarMarca(ctx context.Context, sid, id, de string, marca any, sub string, restrito bool) error
+	// aviso: nil nao toca no do lancamento; vazio tira; preenchido substitui.
+	AlterarMarca(ctx context.Context, sid, id, de string, marca any, aviso domain.Doc, sub string, restrito bool) error
 }
 
 type Recorrencias struct {
@@ -68,7 +69,7 @@ func (s *Recorrencias) abrir(ctx context.Context, sid string, origem domain.Lanc
 	criadoPor, _ := origem["criadoPor"].(string)
 	copia := domain.CopiaDeRecorrencia(origem, proxima)
 	copia["recorrente"] = domain.Doc{"intervalo": float64(intervalo)}
-	if aviso != nil { // o aviso escolhido ao marcar vale para a primeira copia (e dela passa para as seguintes); vazio = sem aviso; o original nao muda
+	if aviso != nil { // o aviso escolhido ao marcar vale para a primeira copia (e dela passa para as seguintes); vazio = sem aviso; o do original e tratado em Marcar
 		if len(aviso) == 0 {
 			delete(copia, "aviso")
 		} else {
@@ -109,7 +110,8 @@ func (s *Recorrencias) PontaMudouDeDia(ctx context.Context, sid, id, novaData st
 }
 
 // Marcar liga a recorrencia de um lancamento que ja existe (sob a data de). Cria a primeira copia e o item, e por fim poe a marca
-// (uma alteracao: grava versao). Cada passo e repetivel: se cair no meio, marcar de novo termina o trabalho.
+// (uma alteracao: grava versao). O aviso escolhido vai tambem para o lancamento marcado quando ele e previsto e ainda nao venceu
+// (data que ja passou nao ganha nem perde aviso). Cada passo e repetivel: se cair no meio, marcar de novo termina o trabalho.
 func (s *Recorrencias) Marcar(ctx context.Context, sid, sub, id, de string, intervalo int, aviso domain.Doc, restrito bool) (domain.Doc, error) {
 	if _, _, err := domain.IntervaloRecorrente(map[string]any{"intervalo": float64(intervalo)}); err != nil {
 		return nil, &ErroValidacao{err.Error()}
@@ -140,7 +142,11 @@ func (s *Recorrencias) Marcar(ctx context.Context, sid, sub, id, de string, inte
 		log.Println("recorrencia: abrir:", err)
 		return nil, ErrSalvar
 	}
-	if err := s.lanc.AlterarMarca(ctx, sid, id, de, origem["recorrente"], sub, restrito); err != nil {
+	var avisoDoOriginal domain.Doc
+	if domain.EhPrevisto(origem) && !domain.Atrasado(origem, s.rel.Agora()) {
+		avisoDoOriginal = aviso
+	}
+	if err := s.lanc.AlterarMarca(ctx, sid, id, de, origem["recorrente"], avisoDoOriginal, sub, restrito); err != nil {
 		return nil, err
 	}
 	return s.resumo(ctx, sid, id)
@@ -187,7 +193,7 @@ func (s *Recorrencias) Desligar(ctx context.Context, sid, sub, primeiro string, 
 		return ErrSalvar
 	}
 	if vivo {
-		return s.lanc.AlterarMarca(ctx, sid, ultimoID, dataUltimo, nil, sub, restrito)
+		return s.lanc.AlterarMarca(ctx, sid, ultimoID, dataUltimo, nil, nil, sub, restrito)
 	}
 	return nil
 }
@@ -301,8 +307,16 @@ func (s *Lancamentos) CriarCopia(ctx context.Context, sid, criadoPor string, cop
 	return true, nil
 }
 
-// AlterarMarca poe ou tira o recorrente de um lancamento, como uma alteracao do dono (grava versao).
-func (s *Lancamentos) AlterarMarca(ctx context.Context, sid, id, de string, marca any, sub string, restrito bool) error {
-	_, err := s.editar(ctx, sid, id, de, domain.Lancamento{"recorrente": marca}, sub, restrito, false)
+// AlterarMarca poe ou tira o recorrente de um lancamento, como uma alteracao do dono (grava versao). Com aviso, grava-o na mesma
+// alteracao (vazio = sem aviso).
+func (s *Lancamentos) AlterarMarca(ctx context.Context, sid, id, de string, marca any, aviso domain.Doc, sub string, restrito bool) error {
+	patch := domain.Lancamento{"recorrente": marca}
+	if aviso != nil {
+		patch["aviso"] = nil
+		if len(aviso) > 0 {
+			patch["aviso"] = aviso
+		}
+	}
+	_, err := s.editar(ctx, sid, id, de, patch, sub, restrito, false)
 	return err
 }

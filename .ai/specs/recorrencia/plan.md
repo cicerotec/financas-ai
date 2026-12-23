@@ -92,3 +92,24 @@ O release para a `main` só depois da A **e** da B, porque o backend sozinho nã
 | Dia 31 derivar para 28 | O item guarda o `dia` original e a conta parte dele |
 | Muitos lançamentos criados de uma vez | Limite de 50 por rodada e 5 WCU: o resto vai para o dia seguinte |
 | Excluir pelo app apagar a recorrência | Não apaga: o item é outro, com outra `SK`, e a exclusão só mexe no aviso do lançamento |
+
+## Aviso no lançamento marcado (2026-12-23)
+
+Pedido do dono: em Futuros, o lançamento marcado ainda vai vencer, então o aviso escolhido ao tornar recorrente vale para ele e para as cópias (spec R17 e R19).
+Sem rota, chave ou campo novo: o aviso é o campo `aviso` que o lançamento já tem, gravado na mesma alteração que põe `recorrente`, e o item no `AVISOS#ATIVOS`
+é o de sempre (um por lançamento previsto com aviso; sai ao confirmar, excluir ou desligar o aviso). Com muitos usuários: no máximo um item de aviso a mais por
+recorrência marcada, e a mensagem segue só com a contagem (quem marca passa a contar o original e a cópia, cada um no seu vencimento).
+
+**Demo:** dispensada pelo dono nesta mudança (a tela não muda de desenho: muda o que vem preenchido e uma frase da nota).
+
+### Premissas
+- O que é previsto e atrasado vem do servidor, e a rotina de avisos só avisa previsto (`EhPrevisto`). Se a rotina passar a avisar outra coisa, o critério da R17 muda junto.
+- O Editar só mostra o campo de aviso com data futura. Depois do vencimento, o aviso com "insistir" só para ao confirmar, excluir ou mudar a data (já era assim para todo aviso).
+- A tela usa o aviso que está carregado nela: se ele mudou em outro aparelho e a lista não foi relida, ativar grava o antigo.
+- A nota da tela depende de `previsto` vir no lançamento (`GET /futuros` e `GET /tx`).
+- A tela sempre manda `aviso` (objeto ou `null`); por isso ela precisa abrir com o do lançamento (R19), senão trocaria o aviso dele sem a pessoa ver.
+
+### Revisão independente (2026-12-23)
+Um agente sem o contexto de quem escreveu leu o spec e o código. Achados: (1) o critério inicial (só `previsto`) dava aviso ao atrasado, que o Editar não deixa desligar:
+corrigido; (2) as premissas acima; (3) **limite conhecido:** se a cópia for criada e a gravação da marca falhar, tentar de novo com outro aviso muda o do original, mas não o
+da cópia já criada (a cópia não é regravada, como antes). Ajusta-se editando a cópia. Nenhuma outra rotina contava com o original não mudar; o Prever a partir dele passa a abrir com o aviso novo.

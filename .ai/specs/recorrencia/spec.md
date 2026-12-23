@@ -22,8 +22,9 @@ Roteiro verificável do [`intent.md`](intent.md) e do [`plan.md`](plan.md).
 - **R14.** O passado não é tocado: nenhum lançamento existente é alterado pela entrega; só ganha `recorrente` o que o dono marca.
 - **R15.** Isolamento: cada item leva o `sid` e a rotina só cria no espaço dele; um espaço nunca lê nem cria no de outro.
 - **R16.** Desempenho: criar uma cópia (ao marcar ou pela rotina) = 1 leitura do registro de origem, 1 gravação do lançamento, 1 do aviso da cópia (se tiver) e 1 do item. Nenhuma varredura de tabela em lugar nenhum.
-- **R17.** Ao marcar, `aviso` é opcional e vale só para a **primeira cópia** (validado como o de qualquer lançamento; `null` = sem aviso, mesmo que o original tenha; ausente = herda o do original, como em R5). O lançamento original não muda. As cópias seguintes herdam o aviso da ponta (R5). Recusa (`400`) com aviso inválido.
+- **R17.** Ao marcar, `aviso` é opcional e vai para a **primeira cópia** (validado como o de qualquer lançamento; `null` = sem aviso, mesmo que o original tenha; ausente = herda o do original, como em R5). **Desde 2026-12-23 (decisão do dono), se o lançamento marcado é previsto e ainda não venceu (data de hoje em diante), o mesmo aviso vale para ele**: o objeto substitui o dele e `null` o tira, na mesma alteração que põe a marca (uma versão só); ausente não toca no dele. Lançamento que já aconteceu ou está **atrasado** nunca tem o aviso mudado: data que já passou não se avisa. Quem decide é o servidor (`EhPrevisto` e `Atrasado`). As cópias seguintes herdam o aviso da ponta (R5). Recusa (`400`) com aviso inválido.
 - **R18.** **A ponta pode mudar de dia:** editar a data da ponta, ou confirmá-la em outro dia, move o `dataUltimo` do item para a nova data na mesma operação (a data é parte da chave do lançamento). Sem isso a rotina não acha a ponta e encerra a recorrência (R12). Lançamento que não é ponta não mexe no item. Falha ao mover só vai ao log; o lançamento já foi gravado.
+- **R19.** A tela "Tornar recorrente" **abre com o aviso que o lançamento já tem**; sem aviso, o padrão (ligado, 1 dia antes e no dia, insiste). A nota diz que o aviso vale também para o lançamento quando o servidor o mandou como `previsto` ("se ainda não venceu").
 
 ## API
 
@@ -59,6 +60,8 @@ POST   /spaces/{sid}/tx                  { ..., "recorrente": { "intervalo": 2 }
 | RC-T18 | `authz`: owner e member com `tx.editar`; leitor sem | `201`/`403` como em R2 |
 | RC-T19 | `GET /recorrencias`; `GET /tx` | só as ativas do espaço; `recorrente` no lançamento |
 | RC-T21 | Editar a data da ponta, ou confirmá-la em outro dia, e rodar no vencimento antigo | o item acompanha a ponta; a recorrência continua e a cópia seguinte nasce |
+| RC-T22 | Marcar um **previsto** que já tem aviso, escolhendo outro, `null` e sem o campo | original com o escolhido (e item no `AVISOS#ATIVOS`); sem aviso e sem item; intocado |
+| RC-T23 | Tela: lançamento com aviso, sem aviso, previsto e já acontecido (`web/recorrencia-aviso.test.js`) | abre com o aviso dele; padrão; nota de cada caso |
 | RC-T20 | Lançamentos antigos | não ganham `recorrente`; nada é gravado ao ler |
 
 ## Telas (fase B, depois da demo aprovada)

@@ -268,8 +268,12 @@ function montarTc(rotulo){
   if(voltar) voltar.focus();
 }
 function novoPvRec(base, rec, meses){
+  // abre com o aviso que o lancamento ja tem; sem aviso, o padrao (no Lancar, desligado). Ao ativar, o servidor leva a escolha para a
+  // primeira copia e, se o lancamento e previsto e nao venceu, para ele tambem (spec recorrencia, R17 e R19).
+  const salvo = base.aviso && typeof base.aviso === 'object' ? base.aviso : null;
+  const padrao = rec.form ? {on:false, dias:[], insistir:false} : {on:true, dias:[1,0], insistir:true};
   return {rec, base, ctx:{}, tela:'main', sheet:null, erro:'', ocupado:false, progresso:'', qtd:1, meses, dup:'pular',
-    aviso: rec.form ? {on:false, dias:[], insistir:false} : {on:true, dias:[1,0], insistir:true}}; // como no Prever; so a primeira copia leva este aviso
+    aviso: salvo ? {on:true, dias:Array.isArray(salvo.dias) ? [...salvo.dias] : [], insistir:salvo.insistir === true} : padrao};
 }
 function abrirRecorrencia(id){
   const l = acharLancamento(id);
@@ -294,10 +298,11 @@ function pvPreviaRec(){
 }
 function pvTelaRecorrente(){
   const l = pv.base, valor = Math.abs(valorAssinado(l));
+  const destino = l.previsto ? 'vale para as cópias e, se este lançamento ainda não venceu, para ele também (desligado, ficam sem aviso)' : 'vai na primeira cópia e as seguintes o herdam';
   return tcCabeca('Tornar recorrente','fechar')+
     `<p class="tc-ctx">${esc(l.descricao)} · ${fmtMoeda(valor)} · ${dataBR(l)}</p>`+
     `<div class="tc-card">${tcLinha('rep','Repetir',esc(capitalizar(Recorrencia.rotuloIntervalo(pv.meses))))}${tcLinha('avi','Avisar',Recorrencia.fraseAviso(pv.aviso))}</div>`+
-    `<p class="tc-nota">Ao ativar, a próxima cópia nasce agora, em <b>${pvPreviaRec()}</b>, e já aparece em Futuros. Depois, uma nova a cada vez que a última chega. Sem data final.<br>Cada cópia leva valor, meio de pagamento, tags e nota deste lançamento. O aviso escolhido aqui vai na primeira cópia e as seguintes o herdam; se você mudar o aviso da cópia mais recente em Futuros, as próximas seguem o novo.</p>`+
+    `<p class="tc-nota">Ao ativar, a próxima cópia nasce agora, em <b>${pvPreviaRec()}</b>, e já aparece em Futuros. Depois, uma nova a cada vez que a última chega. Sem data final.<br>Cada cópia leva valor, meio de pagamento, tags e nota deste lançamento. O aviso escolhido aqui ${destino}; se você mudar o aviso da cópia mais recente em Futuros, as próximas seguem o novo.</p>`+
     (pv.erro ? `<div class="tc-erro" role="alert">${esc(pv.erro)}</div>` : '');
 }
 function pvTelaRepetirRec(){
