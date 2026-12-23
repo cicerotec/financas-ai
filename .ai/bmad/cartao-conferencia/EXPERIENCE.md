@@ -26,7 +26,7 @@ Revisto pelo dono em 2026-11-27. Regra: **mudou algo na aba Cartão de crédito,
 | Apaga | Mantém |
 |---|---|
 | Tocar em **Selecionados · N** | Recolher ou abrir **Compras** e qualquer outra seção do painel |
-| Tocar em **Atualizar ⟳** | Fechar o painel e reabrir o mesmo cartão, na mesma fatura e sem mudança |
+| Tocar em o botão **Atualizar** (só o ícone, desde 2026-12-23) | Fechar o painel e reabrir o mesmo cartão, na mesma fatura e sem mudança |
 | Trocar de fatura ou de cartão | Sair da aba e voltar sem mudança |
 | Salvar um campo, conferir ou desfazer a conferência, corrigir um valor estimado, registrar a diferença, adicionar ou remover cartão | Abrir a janela de um campo e cancelar |
 | Voltar à fatura com dado diferente (por exemplo, compra editada no Histórico) | Marcar e desmarcar |
