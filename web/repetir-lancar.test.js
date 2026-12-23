@@ -46,16 +46,16 @@ function novoCtx(campos) {
   return ctx;
 }
 const carregar = (ctx, ...nomes) => vm.runInContext(nomes.map((n) => funcao(n)).join('\n') + '\n' + constante('novoFormRep'), ctx);
-const estado = (modo, extra) => ({ lancar: true, base: {}, ctx: {}, tela: 'main', sheet: null, erro: '', modo, qtd: 3, meses: 1, aviso: { on: false, dias: [1, 0], insistir: true }, ...extra });
+const estado = (modo, extra) => ({ repetir: true, origem: 'form', posicoes: ['vezes', 'rec'], base: {}, ctx: {}, tela: 'main', sheet: null, erro: '', modo, qtd: 3, meses: 1, aviso: { on: false, dias: [1, 0], insistir: true }, ...extra });
 
 (async () => {
   // RL-F1: a tela so tem N vezes e Recorrente; a linha Avisar vale em qualquer data
   await teste('a tela Repetir tem N vezes e Recorrente, sem Só este; Avisar ativa em qualquer data (T7)', () => {
     for (const dias of [3, 0, -1]) {
       const c = novoCtx({ fData: dataForm(dias), fDesc: 'Fone', fStatus: 'PAGO' });
-      carregar(c, 'dataFuturaForm', 'pvCalcularLancar', 'pvTelaLancar', 'formDataLancar');
+      carregar(c, 'dataFuturaForm', 'pvCalcular', 'pvCalcularLancar', 'pvTelaRepetirUnica', 'formDataLancar');
       c.pv = estado('vezes');
-      const t = vm.runInContext('pvTelaLancar()', c);
+      const t = vm.runInContext('pvTelaRepetirUnica()', c);
       assert.ok(t.includes('<Avisar:Desligado>') && !t.includes('tc-li desl'), 'dias=' + dias + ' ' + t);
       assert.ok(!t.includes('Só este') && t.includes('data-m="vezes"') && t.includes('data-m="rec"'), t);
     }
@@ -64,14 +64,14 @@ const estado = (modo, extra) => ({ lancar: true, base: {}, ctx: {}, tela: 'main'
   // RL-F2: N vezes e Recorrente: Avisar ativa em qualquer data; a nota diz quantas copias serao avisadas (T11)
   await teste('N vezes e Recorrente de hoje: Avisar ativa e a nota conta as copias avisadas (T11)', () => {
     const c = novoCtx({ fData: dataForm(0), fDesc: 'Fone', fStatus: 'PAGO' });
-    carregar(c, 'dataFuturaForm', 'pvCalcularLancar', 'pvTelaLancar', 'formDataLancar');
+    carregar(c, 'dataFuturaForm', 'pvCalcular', 'pvCalcularLancar', 'pvTelaRepetirUnica', 'formDataLancar');
     c.pv = estado('vezes', { aviso: { on: true, dias: [1, 0], insistir: true } });
-    let t = vm.runInContext('pvTelaLancar()', c);
+    let t = vm.runInContext('pvTelaRepetirUnica()', c);
     assert.ok(t.includes('<Avisar:') && !t.includes('tc-li desl'), t);
     assert.ok(t.includes('Aviso: 3 de 3 cópias têm data futura e serão avisadas') && !t.includes('este lançamento também'), t);
     assert.ok(t.includes('Total <b>R$ 150.00</b>'), 'o total e o valor vezes N (T6): ' + t);
     c.pv = estado('rec', { aviso: { on: true, dias: [1, 0], insistir: true } });
-    t = vm.runInContext('pvTelaLancar()', c);
+    t = vm.runInContext('pvTelaRepetirUnica()', c);
     assert.ok(t.includes('<Avisar:') && t.includes('a primeira cópia será avisada') && t.includes('Sem data final'), t);
   });
 
@@ -180,7 +180,7 @@ const estado = (modo, extra) => ({ lancar: true, base: {}, ctx: {}, tela: 'main'
   });
 
   await teste('Não repetir volta ao padrao e a tela nao oferece Só este (T3, T9)', () => {
-    assert.ok(!funcao('pvTelaLancar').includes('Só este'));
+    assert.ok(!funcao('pvTelaRepetirUnica').includes('Só este'));
     assert.ok(app.includes('data-a="naoRepetir"') && app.includes("if(a==='naoRepetir'){ resetarFormRep(); return fecharPrever(); }"));
   });
 
@@ -202,7 +202,7 @@ const estado = (modo, extra) => ({ lancar: true, base: {}, ctx: {}, tela: 'main'
 
   // T14: abrir a tela nao le nada do servidor
   await teste('abrir a tela Repetir nao le nada do servidor (T14)', () => {
-    const corpo = funcao('abrirRepetirLancar') + funcao('pvTelaLancar') + funcao('pvTelaIntervalo');
+    const corpo = funcao('abrirRepetirLancar') + funcao('pvTelaRepetirUnica') + funcao('pvTelaIntervalo');
     assert.ok(!/\bdb\.|garantir|carregar|fetch\(/.test(corpo), corpo);
   });
 

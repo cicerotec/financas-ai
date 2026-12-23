@@ -3,7 +3,7 @@
 Roteiro verificável do [`intent.md`](intent.md) e do [`plan.md`](plan.md). Demos: [`Histórico v6`](../../demos/demo-historico-v6-repetir.html) e [`Futuros v5`](../../demos/demo-futuros-v5-repetir.html)
 (aprovadas em 2026-12-23). Tela de partida: a do Lançar ([`spec` da fatia 1](../repetir-lancar/spec.md), demo [`v11`](../../demos/demo-lancar-v11-repetir-avisar.html)).
 
-**Estado:** rascunho para aprovação (2026-12-23). Regras de tela (T) e de dados (D). O servidor **não muda**.
+**Estado:** implementado (2026-12-23); exceções: nenhuma. Regras de tela (T) e de dados (D). O servidor **não muda**.
 
 ## Regras de tela
 
