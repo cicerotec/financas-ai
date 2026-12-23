@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"reflect"
 	"sort"
 	"strings"
 	"testing"
@@ -399,7 +400,6 @@ func TestRecorrenciaNaoTocaOPassado(t *testing.T) {
 	}
 }
 
-
 // Marcar um lancamento ja existente com aviso: o aviso vai na primeira copia (com o item no AVISOS#ATIVOS) e o original nao muda;
 // um aviso invalido e recusado e nada e criado.
 func TestRecorrenciaMarcarComAviso(t *testing.T) {
@@ -437,6 +437,56 @@ func TestRecorrenciaMarcarSemAvisoLimpaDaCopia(t *testing.T) {
 	copia := f.ler(t, pkEspaco, dePrefixoTx+"2026-03-01T10:00:00.000Z#"+domain.IDCopiaRecorrencia("idcomaviso", "2026-03-01T10:00:00.000Z"))
 	if copia == nil || copia["aviso"] != nil {
 		t.Errorf("a copia deveria sair sem aviso: %v", copia)
+	}
+}
+
+// R17 (2026-12-23): o lancamento marcado que e previsto e ainda nao venceu (Futuros) leva o mesmo aviso escolhido para a primeira copia;
+// desligado na tela, os dois ficam sem; omitido, o original nao e tocado. O que ja aconteceu nunca ganha aviso (testes acima).
+func TestRecorrenciaMarcarPrevistoLevaAvisoAoOriginal(t *testing.T) {
+	casos := []struct {
+		nome, corpoAviso string
+		diasOriginal     []any // nil = o original fica sem aviso
+	}{
+		{"escolhido", `,"aviso":{"dias":[14,5],"insistir":true}`, []any{14.0, 5.0}},
+		{"desligado", `,"aviso":null`, nil},
+		{"omitido", ``, []any{3.0}},
+	}
+	for _, c := range casos {
+		t.Run(c.nome, func(t *testing.T) {
+			f := cenario(t)
+			relogioEm(t, 2025, 12, 20, 15, 0) // antes do vencimento (dataDono, 01/01/2026)
+			f.colocar(t, doc{"PK": pkEspaco, "SK": dePrefixoTx + dataDono + "#idprev", "id": "idprev", "dataEvento": dataDono, "previsto": true,
+				"status": "PAGO", "tipo": "saida", "valor": 5.0, "banco": "ITAU", "criadoPor": "own", "aviso": doc{"dias": []any{3.0}, "insistir": false}})
+			cod, _ := chamar(t, "own", "POST", "spaces/s1/recorrencias", map[string]string{"de": dataDono}, `{"id":"idprev","intervalo":1`+c.corpoAviso+`}`)
+			esperar(t, "marcar", cod, 201)
+			orig := f.ler(t, pkEspaco, dePrefixoTx+dataDono+"#idprev")
+			av, _ := orig["aviso"].(map[string]any)
+			item := f.ler(t, pkAvisosAtivos, "s1#idprev")
+			if c.diasOriginal == nil {
+				if av != nil || item != nil {
+					t.Fatalf("o original deveria ficar sem aviso e sem item: %v / %v", av, item)
+				}
+				return
+			}
+			if av == nil || !reflect.DeepEqual(av["dias"], c.diasOriginal) {
+				t.Fatalf("aviso do original: %v, esperado %v", av, c.diasOriginal)
+			}
+			if c.nome == "escolhido" && (item == nil || av["insistir"] != true) {
+				t.Errorf("o aviso do original deveria estar no AVISOS#ATIVOS: %v / %v", av, item)
+			}
+		})
+	}
+}
+
+// O atrasado continua em Futuros, mas a data ja passou: o aviso escolhido vai so na copia.
+func TestRecorrenciaMarcarAtrasadoNaoGanhaAviso(t *testing.T) {
+	f := cenario(t)
+	f.colocar(t, doc{"PK": pkEspaco, "SK": dePrefixoTx + dataDono + "#idatras", "id": "idatras", "dataEvento": dataDono, "previsto": true,
+		"status": "PAGO", "tipo": "saida", "valor": 5.0, "banco": "ITAU", "criadoPor": "own"})
+	cod, _ := chamar(t, "own", "POST", "spaces/s1/recorrencias", map[string]string{"de": dataDono}, `{"id":"idatras","intervalo":1,"aviso":{"dias":[1],"insistir":true}}`)
+	esperar(t, "marcar atrasado", cod, 201)
+	if f.ler(t, pkEspaco, dePrefixoTx+dataDono+"#idatras")["aviso"] != nil || f.ler(t, pkAvisosAtivos, "s1#idatras") != nil {
+		t.Error("o atrasado nao pode ganhar aviso")
 	}
 }
 
