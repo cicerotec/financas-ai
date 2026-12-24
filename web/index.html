@@ -236,6 +236,7 @@
 </section>
 
 <div class="fut-ov hidden" id="histFilOv"></div>
+<div class="fut-ov hidden" id="futFilOv"></div>
 
 <section id="tab-listas" class="hidden">
   <div class="card" id="perfilCard">
@@ -378,13 +379,10 @@
 </section>
 
 <section id="tab-futuros" class="hidden">
-  <div class="fut-metricas">
-    <div class="fut-metrica"><div class="muted">A pagar</div><div class="fut-num" id="futPagar">···</div></div>
-    <div class="fut-metrica"><div class="muted">A receber</div><div class="fut-num" id="futReceber">···</div></div>
-    <div class="fut-metrica" id="futMetricaAtras"><div class="muted">Atrasados</div><div class="fut-num" id="futAtrasados">···</div></div>
-  </div>
-  <label class="fut-sw"><input type="checkbox" id="futMostrarOcultos" role="switch"><span>Mostrar ocultos (ficam fora dos totais)</span></label>
+  <div id="futBusca" style="display:contents"></div><!-- periodo, busca, fichas e faixa do resultado: web/busca.js -->
+  <div class="hist-cont muted"><p id="contadorFuturos"></p></div>
   <div id="listaFuturos"></div>
+  <div class="hist-fim" id="futFim"></div>
 </section>
 
 <section id="tab-versoes" class="hidden"></section>

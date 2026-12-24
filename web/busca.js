@@ -1,7 +1,7 @@
 // Busca de lancamentos (demo .ai/demos/arquivo/demo-historico-periodo.html): o periodo (30d, 90d, 180d ou um mes), a ordem, a busca por
 // texto, a janela de Filtros, as fichas, a faixa do resultado e o fim da lista. E um componente: recebe onde desenhar e o que a tela sabe
 // fazer, guarda as proprias escolhas e nao usa id fixo, para servir a mais de uma tela na mesma pagina. Ele nao le o banco, nao soma e
-// nao desenha a lista: quem busca e quem lista e a tela. Hoje so o Historico o usa. A normalizacao do texto e pura e testada em busca.test.js.
+// nao desenha a lista: quem busca e quem lista e a tela. Usam: Historico (periodo para tras) e Futuros (periodo para a frente). A normalizacao do texto e pura e testada em busca.test.js.
 (function (raiz) {
   const DIAS = { '30d': 30, '90d': 90, '180d': 180 };
 
@@ -42,29 +42,30 @@
     '<div data-bl="escopo"></div>' +
     '<p class="muted" data-bl="status" style="margin:0 4px 6px;"></p>';
 
-  const htmlJanela = (nome) =>
+  const htmlJanela = (nome, textoOcultos) =>
     '<div class="hist-jan" role="dialog" aria-modal="true" aria-label="Filtros do ' + nome + '" data-bl="jan">' +
       '<h3>Filtros</h3>' +
       '<p class="mm">Dentro de Forma de pagamento e Meio de pagamento vale qualquer uma das escolhidas. Nas tags você escolhe entre todas ou qualquer uma.</p>' +
       '<div class="hf-sec">Forma de pagamento</div><div class="tags" data-bl="st"></div>' +
       '<div class="hf-sec">Meio de pagamento</div><div class="tags" data-bl="bk"></div>' +
       '<div class="hf-sec">Tags</div><div class="bl-tags" data-bl="tags"></div>' +
-      '<label class="fut-sw"><input type="checkbox" data-bl="ocultos"><span>Mostrar ocultos<small class="muted"> (entram na lista e no total)</small></span></label>' +
+      '<label class="fut-sw"><input type="checkbox" data-bl="ocultos"><span>Mostrar ocultos<small class="muted"> (' + textoOcultos + ')</small></span></label>' +
       '<label class="fut-sw hidden"><input type="checkbox" data-bl="futuros"><span>Incluir eventos futuros<small class="muted"> (só na busca por texto)</small></span></label>' +
       '<div class="hf-rod"><button type="button" class="hf-limpar" data-bl="limpar">Limpar</button><button type="button" class="hf-ok" data-bl="ok">Pronto</button></div>' +
     '</div>';
 
-  // cfg: { nome: 'Histórico'; unidade: 'lançamento(s)'; unidadeSimples: 'lançamentos'; topo, fim, janela: elementos da tela;
+  // cfg: { futuro: o periodo olha para a frente; asc: abre do mais antigo; textoOcultos; textoTudo: 'todo o histórico';
+  //   avisoTudo: pergunta antes de "Buscar em tudo" (sem ele, busca direto); nome: 'Histórico'; unidade: 'lançamento(s)'; unidadeSimples: 'lançamentos'; topo, fim, janela: elementos da tela;
   //   tags(el, aoMudar): o seletor de tags ({n, casa, descricao, limpar, render}); status(): lista; meios(): lista; marcaMeio(meio): html;
   //   rotuloMes(ym), mesAbrev(ym), mesAtual(), esc, cortar; tabela(): janela larga; confirmar(msg, rotulo): Promise<bool>;
   //   disponivel(): ha banco; procurar({termo, ini, fim, progresso}): Promise<{encontrados, varridos}> (a tela guarda o que achou);
   //   aoMudar(): redesenhar; aoMudarPeriodo(): carregar o periodo novo }
   function criar(cfg) {
     const esc = cfg.esc;
-    const S = { periodo: '30d', mes: cfg.mesAtual(), asc: false, buscando: false, termo: '', tudo: false, escopo: '', st: new Set(), bk: new Set(), tags: null };
+    const S = { periodo: '30d', mes: cfg.mesAtual(), asc: !!cfg.asc, buscando: false, termo: '', tudo: false, escopo: '', st: new Set(), bk: new Set(), tags: null };
 
     cfg.topo.innerHTML = HTML_TOPO;
-    cfg.janela.innerHTML = htmlJanela(cfg.nome);
+    cfg.janela.innerHTML = htmlJanela(cfg.nome, cfg.textoOcultos || 'entram na lista e no total');
     const q = (k) => (cfg.topo.querySelector('[data-bl="' + k + '"]') || cfg.janela.querySelector('[data-bl="' + k + '"]'));
 
     const inicioPeriodo = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - DIAS[S.periodo]); return d; };
@@ -76,10 +77,20 @@
       }
       return { ini: inicioPeriodo().toISOString(), fim: '' };
     }
+    const passados = () => (cfg.futuro ? 'dos próximos ' : 'dos últimos ') + DIAS[S.periodo] + ' dias';
+    // Periodo para a frente (Futuros): o dia (AAAA-MM-DD) cabe no que esta marcado? O que a tela diz estar atrasado aparece em qualquer
+    // janela de dias; num mes escolhido, so o daquele mes. "Buscar em tudo" ignora o periodo.
+    function noPeriodo(dia, atrasado) {
+      if (S.buscando && S.tudo) return true;
+      if (S.periodo === 'mes') return dia.slice(0, 7) === S.mes;
+      if (atrasado) return true;
+      const d = new Date(); d.setDate(d.getDate() + DIAS[S.periodo]);
+      return dia <= d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
     function nFiltros() { return S.st.size + S.bk.size + (S.tags ? S.tags.n() : 0) + (q('ocultos').checked ? 1 : 0); }
     // Forma de pagamento, meio, tags e ocultos. O periodo e a busca quem aplica e a tela, com os limites() e o que procurar() achou.
     function casa(l) {
-      return (q('ocultos').checked || !l.oculto) && (!S.st.size || S.st.has(l.status)) && (!S.bk.size || S.bk.has(l.banco)) && (!S.tags || S.tags.casa(l));
+      return (q('ocultos').checked || !l.oculto) && (!S.st.size || S.st.has(l.status)) && (!S.bk.size || (l.meios || [l.banco]).some((m) => S.bk.has(m))) && (!S.tags || S.tags.casa(l));
     }
 
     function limparFiltros() {
@@ -117,10 +128,11 @@
         });
         S.buscando = true;
         S.tudo = !!tudo;
-        S.escopo = tudo ? 'de todo o histórico' : (S.periodo === 'mes' ? 'de ' + cfg.rotuloMes(S.mes).toLowerCase() : `dos últimos ${DIAS[S.periodo]} dias`);
+        S.escopo = tudo ? 'de ' + cfg.textoTudo : (S.periodo === 'mes' ? 'de ' + cfg.rotuloMes(S.mes).toLowerCase() : passados());
         S.termo = entrada;
         cfg.aoMudar();
-        status.textContent = `Busca concluída: ${r.encontrados} resultado(s) em ${r.varridos} ${cfg.unidade} verificados.`;
+        // sem varredura (a tela ja tinha tudo na memoria) nao ha o que contar
+        status.textContent = r ? `Busca concluída: ${r.encontrados} resultado(s) em ${r.varridos} ${cfg.unidade} verificados.` : '';
       } catch (e) {
         status.textContent = 'Erro na busca: ' + e.message;
       }
@@ -147,13 +159,16 @@
       const d = new Date(a, m - 1 + delta, 1);
       irParaMes(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
     }
-    function inverterOrdem() {
-      S.asc = !S.asc;
+    function pintarOrdem() {
       const b = q('ordem');
       b.textContent = S.asc ? 'Data ↑' : 'Data ↓';
       const t = S.asc ? 'Mais antigos primeiro' : 'Mais recentes primeiro';
       b.title = t + '. Toque para inverter.';
       b.setAttribute('aria-label', 'Ordem: ' + t.toLowerCase() + '. Toque para inverter.');
+    }
+    function inverterOrdem() {
+      S.asc = !S.asc;
+      pintarOrdem();
       cfg.aoMudar();
     }
 
@@ -200,7 +215,7 @@
       q('ok').textContent = `Ver ${n} ${cfg.unidade}`;
       desenharChips();
       q('escopo').innerHTML = !S.buscando ? '' : (S.tudo
-        ? `<div class="escopo"><span class="t">Resultado de <b>todo o histórico</b></span><button type="button" data-bl-voltar>Voltar a ${S.periodo === 'mes' ? esc(cfg.mesAbrev(S.mes)) : S.periodo}</button></div>`
+        ? `<div class="escopo"><span class="t">Resultado de <b>${esc(cfg.textoTudo)}</b></span><button type="button" data-bl-voltar>Voltar a ${S.periodo === 'mes' ? esc(cfg.mesAbrev(S.mes)) : S.periodo}</button></div>`
         : `<div class="escopo"><span class="t">Resultado <b>${esc(S.escopo)}</b></span><button type="button" data-bl-tudo>Buscar em tudo</button></div>`);
       desenharOpcoes(presentes);
       q('ordem').textContent = S.asc ? 'Data ↑' : 'Data ↓';
@@ -240,7 +255,7 @@
     q('texto').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); buscar(false); } });
     q('escopo').addEventListener('click', async (e) => {
       if (e.target.closest('[data-bl-tudo]')) {
-        const ok = await cfg.confirmar('Isso olha todos os lançamentos, de todos os anos, e pode demorar alguns segundos, principalmente no celular. Se o que você procura é recente, escolha 180d ou um mês no calendário: é bem mais rápido.', 'Buscar em tudo');
+        const ok = !cfg.avisoTudo || await cfg.confirmar(cfg.avisoTudo, 'Buscar em tudo');
         if (ok) buscar(true, S.termo);
         return;
       }
@@ -273,7 +288,14 @@
     q('futuros').addEventListener('change', () => cfg.aoMudar());
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fechar(); });
 
+    pintarOrdem();
+
     return {
+      noPeriodo,
+      // o que se procura agora, ja normalizado (vazio sem busca)
+      termo: () => (S.buscando ? termoBusca(S.termo) : ''),
+      // ha busca, forma de pagamento, meio ou tag marcados (mostrar ocultos nao conta: nao muda as somas do servidor)
+      filtrando: () => S.buscando || S.st.size > 0 || S.bk.size > 0 || !!(S.tags && S.tags.n()),
       periodo: () => S.periodo,
       mes: () => S.mes,
       asc: () => S.asc,

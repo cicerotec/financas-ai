@@ -768,9 +768,22 @@ const buscaHist = BuscaLancamentos.criar({
   topo:document.getElementById('histBusca'), fim:document.getElementById('histFim'), janela:document.getElementById('histFilOv'),
   esc:t=>esc(t), cortar:(t,n)=>cortar(t,n), mesAtual:mesAtualYM, rotuloMes:ym=>rotuloMes(ym), mesAbrev:ym=>mesAbrev(ym),
   tabela:()=>MQ_TABELA.matches, confirmar:(msg, rotulo)=>confirmarModal(msg, rotulo), disponivel:()=>!!db,
+  textoTudo:'todo o histórico',
+  avisoTudo:'Isso olha todos os lançamentos, de todos os anos, e pode demorar alguns segundos, principalmente no celular. Se o que você procura é recente, escolha 180d ou um mês no calendário: é bem mais rápido.',
   status:()=>listas.status, meios:()=>listas.banco, marcaMeio:m=>marcaDesativado(m),
   tags:(raiz, aoMudar)=>criarSeletorFiltroTags(raiz, aoMudar),
   procurar:p=>procurarNoHistorico(p), aoMudar:()=>renderHistorico(), aoMudarPeriodo:()=>carregarEscopoHist()
+});
+// A mesma busca em Futuros (demo demo-futuros-v6-busca): o periodo olha para a frente e a tela ja tem tudo na memoria, entao nada e lido a mais.
+const buscaFut = BuscaLancamentos.criar({
+  nome:'Futuros', unidade:'evento(s)', unidadeSimples:'eventos', futuro:true, asc:true,
+  textoTudo:'todos os futuros', textoOcultos:'entram na lista, ficam fora dos totais',
+  topo:document.getElementById('futBusca'), fim:document.getElementById('futFim'), janela:document.getElementById('futFilOv'),
+  esc:t=>esc(t), cortar:(t,n)=>cortar(t,n), mesAtual:mesAtualYM, rotuloMes:ym=>rotuloMes(ym), mesAbrev:ym=>mesAbrev(ym),
+  tabela:()=>MQ_TABELA.matches, disponivel:()=>!!db,
+  status:()=>listas.status, meios:()=>listas.banco, marcaMeio:m=>marcaDesativado(m),
+  tags:(raiz, aoMudar)=>criarSeletorFiltroTags(raiz, aoMudar, 'eventos'),
+  procurar:async ()=>null, aoMudar:()=>renderFuturos(), aoMudarPeriodo:()=>renderFuturos()
 });
 let editandoId = null;
 
@@ -1125,6 +1138,7 @@ function camadasAbertas(){
   if(document.getElementById('vsTc')) n++;
   if(document.getElementById('futOv')) n++;
   if(camadaVisivel('histFilOv')) n++;
+  if(camadaVisivel('futFilOv')) n++;
   if(camadaVisivel('mfRec')) n++;
   if(camadaVisivel('mfLista')) n++;
   if(camadaVisivel('mfLig')) n++;
@@ -1150,6 +1164,7 @@ function fecharCamadaTopo(){ // na ordem de cima para baixo; o que nao existe e 
   if(document.getElementById('vsTc')){ vsFechar(); return; }
   if(document.getElementById('futOv')){ fecharAcoesFuturo(); return; }
   if(camadaVisivel('histFilOv')){ buscaHist.fechar(); return; }
+  if(camadaVisivel('futFilOv')){ buscaFut.fechar(); return; }
   if(camadaVisivel('mfRec')){ clicar('#mfRecVolta'); return; }
   if(camadaVisivel('mfLista')){ clicar('#mfListaVolta'); return; }
   if(camadaVisivel('mfLig')){ clicar('#mfLigVolta'); return; }
@@ -1307,6 +1322,8 @@ function renderListas(){
   // tira do filtro o meio que não existe mais e redesenha as opções
   buscaHist.tirarMeiosFora();
   buscaHist.desenharOpcoes(statusPresentes());
+  buscaFut.tirarMeiosFora();
+  buscaFut.desenharOpcoes(new Set());
 
   // Forma de pagamento: um bloco por status (bolinha de cor + a linha de exemplo como fica no Historico e em Futuros). Demo: .ai/demos/arquivo/demo-forma-pagamento.html
   document.getElementById('pillStatus').innerHTML = listas.status.map(s=>{
@@ -1638,6 +1655,7 @@ function renderTagPicker(){
   ajustarChipsTags();
   if(document.getElementById('barraResumo')) atualizarLancarExtras();
   buscaHist.atualizarTags();
+  buscaFut.atualizarTags();
 }
 // Enter e criar tag limpam o campo; tocar num resultado não, para marcar várias tags da mesma busca (o X do campo limpa).
 function limparBuscaTags(){
@@ -1672,8 +1690,8 @@ function renderCombosLista(){
     salvarCombos(); renderCombosLista(); renderTagPicker();
   });
 }
-// Seletor de tags só para filtrar o Histórico: mesmos combos e chips do Lançar, sem criar nada. (Tendências tem o seu em js/tendencias.js.)
-function criarSeletorFiltroTags(raiz, aoMudar){
+// Seletor de tags só para filtrar o Histórico e os Futuros: mesmos combos e chips do Lançar, sem criar nada. (Tendências tem o seu em js/tendencias.js.)
+function criarSeletorFiltroTags(raiz, aoMudar, coisas='lançamentos'){
   const S = {sel:new Set(), busca:'', abertas:false, modo:'todas', combos:[]};
   raiz.innerHTML = '<div data-p="combos"></div><div class="tags" data-p="marcadas"></div>' +
     '<input type="text" data-p="busca" placeholder="Buscar tag..." style="margin-top:8px;">' +
@@ -1701,7 +1719,7 @@ function criarSeletorFiltroTags(raiz, aoMudar){
         ? '<span data-todas="1" style="cursor:pointer;color:var(--accent);font-size:13px;width:100%;">Recolher ▴</span>' + tagsUsadas.map(chip).join('')
         : `<span data-todas="1" style="cursor:pointer;color:var(--accent);font-size:13px;">Todas as tags (${tagsUsadas.length}) ▾</span>`;
     q('modo').innerHTML = sel.length>=2
-      ? '<span class="muted" style="align-self:center;">Mostrar lançamentos que têm:</span>' +
+      ? `<span class="muted" style="align-self:center;">Mostrar ${coisas} que têm:</span>` +
         `<span class="tag ${S.modo==='todas'?'on':''}" data-modo="todas">todas as tags</span>` +
         `<span class="tag ${S.modo==='qualquer'?'on':''}" data-modo="qualquer">qualquer uma</span>` : '';
   }
@@ -1741,7 +1759,7 @@ function criarSeletorFiltroTags(raiz, aoMudar){
     }
   };
 }
-function renderTagFilter(){ buscaHist.desenharTags(); }
+function renderTagFilter(){ buscaHist.desenharTags(); buscaFut.desenharTags(); }
 function renderTagChartSelect(){ desenharGrafico(); }
 function renderGerenciarTags(){
   // Cartão Tags de Listas (demo-listas-v9-tags): o componente de web/lista-tags.js desenha; a tela só diz o que o × faz.
@@ -2231,6 +2249,7 @@ async function garantirFuturos(){
 }
 // Atrasados por ano (item 45): os anos antigos buscados a pedido e quais blocos (ano ou mes) a pessoa abriu ou fechou. O servidor agrupa e conta; aqui so se guarda a escolha.
 let futurosAnosExtra = [], futurosBlocos = {}, futurosAnoSel = '', futurosAnoBuscando = false;
+let futurosAnoTotal = ''; // o ano do ultimo "Ver": o total da linha Atrasados passa a ser o dele
 // varias leituras de lancamentos seguidas (a abertura do app, uma gravacao) viram uma leitura so de Futuros
 function agendarFuturos(){
   clearTimeout(futurosTimer);
@@ -2274,40 +2293,64 @@ function futurosLista(){
   const atrasados = [...futurosDados.atrasados, ...futurosAnosExtra].flatMap(a=>a.meses.flatMap(m=>m.itens));
   return [...atrasados, ...futurosDados.meses.flatMap(m=>m.itens)].filter(l=>l.tipo!=='fatura' && !exclusaoPendente.has(l.id));
 }
-// os grupos para mostrar: Atrasados (anos e meses recolhiveis) e um por mes. O servidor ja agrupou e contou; aqui so se esconde o oculto (a chave "Mostrar ocultos") e o que acabou de ser excluido.
+// O item (lancamento previsto ou fatura) passa no que esta marcado na busca? A fatura se acha pelo nome e pelo meio (o do cartao ou o que paga);
+// nao tem forma de pagamento nem tag, entao some quando um desses filtros esta marcado.
+function futurosVisivel(it, atrasado){
+  if(exclusaoPendente.has(it.id)) return false;
+  const fatura = it.tipo === 'fatura';
+  const l = fatura ? {descricao:`Fatura ${it.rotulo} · ${it.meio}`, meios:[it.meio, it.pagador].filter(Boolean)} : it;
+  const termo = buscaFut.termo();
+  return buscaFut.noPeriodo(fatura ? it.vencimento : diaLocal(it), atrasado) && buscaFut.casa(l) && (!termo || BuscaLancamentos.textoBuscavel(l).includes(termo));
+}
+// com filtro, busca ou um mes escolhido, o que o servidor contou e somou ja nao e o que esta na tela
+function futurosSemContas(){ return buscaFut.filtrando() || buscaFut.periodo() === 'mes'; }
+// os grupos para mostrar: Atrasados (anos e meses recolhiveis) e um por mes. O servidor ja agrupou e contou; aqui so se esconde o que a busca tira.
 function futurosGrupos(){
-  const mostrar = document.getElementById('futMostrarOcultos').checked;
-  const ok = l=> (mostrar || !l.oculto) && !exclusaoPendente.has(l.id);
+  const asc = buscaFut.asc();
   const grupos = [];
   const anos = [];
   // os anos buscados vem do mais novo para o mais velho, depois do ano da janela
   [...futurosDados.atrasados.map(a=>({a, busca:false})), ...futurosAnosExtra.slice().sort((x,y)=>y.ano-x.ano).map(a=>({a, busca:true}))].forEach(({a, busca})=>{
-    const meses = a.meses.map(m=>({mes:m.mes, n:m.n, itens:m.itens.filter(ok)})).filter(m=>m.itens.length);
+    const meses = a.meses.map(m=>({mes:m.mes, n:m.n, itens:m.itens.filter(i=>futurosVisivel(i, true))})).filter(m=>m.itens.length);
     if(meses.length) anos.push({ano:a.ano, n:a.n, valor:a.valor, busca, meses});
   });
   grupos.push({titulo:'Atrasados', atrasado:true, anos});
-  futurosDados.meses.forEach(m=>{ const itens = m.itens.filter(ok); if(itens.length) grupos.push({titulo:rotuloMes(m.mes), atrasado:false, itens}); });
-  return grupos;
+  const meses = [];
+  futurosDados.meses.forEach(m=>{ const itens = m.itens.filter(i=>futurosVisivel(i, false)); if(itens.length) meses.push({titulo:rotuloMes(m.mes), atrasado:false, itens: asc ? itens : itens.reverse()}); });
+  return grupos.concat(asc ? meses : meses.reverse());
 }
-// aberto por padrao: o ano da janela e todos os meses; o ano buscado chega recolhido
+// aberto por padrao: anos (o da janela e os buscados com "Ver", demo-futuros-v6-busca) e meses
 function futurosBlocoAberto(chave, padrao){ return chave in futurosBlocos ? futurosBlocos[chave] : padrao; }
 function htmlBlocoAtrasados(a){
-  const ka = 'a'+a.ano, aberto = futurosBlocoAberto(ka, !a.busca);
-  let h = `<button type="button" class="fut-bloco" data-fut-bloco="${ka}" aria-expanded="${aberto}"><span>${esc(a.ano)} ${aberto?'▴':'▾'}</span><span class="fut-bloco-n">${a.n} · ${fmtMoeda(a.valor)}</span></button>`;
+  const ka = 'a'+a.ano, aberto = futurosBlocoAberto(ka, true), contas = !futurosSemContas();
+  let h = `<button type="button" class="fut-bloco" data-fut-bloco="${ka}" aria-expanded="${aberto}"><span>${esc(a.ano)} ${aberto?'▴':'▾'}</span><span class="fut-bloco-n">${contas ? `${a.n} · ${fmtMoeda(a.valor)}` : ''}</span></button>`;
   if(!aberto) return h;
   a.meses.forEach(m=>{
     const km = 'm'+m.mes, ab = futurosBlocoAberto(km, true);
-    h += `<button type="button" class="fut-bloco mes" data-fut-bloco="${km}" aria-expanded="${ab}"><span>${esc(MESES_NOME[+m.mes.slice(5)-1])} ${ab?'▴':'▾'}</span><span class="fut-bloco-n">${m.n}</span></button>`;
+    h += `<button type="button" class="fut-bloco mes" data-fut-bloco="${km}" aria-expanded="${ab}"><span>${esc(MESES_NOME[+m.mes.slice(5)-1])} ${ab?'▴':'▾'}</span><span class="fut-bloco-n">${contas ? m.n : ''}</span></button>`;
     if(ab) h += m.itens.map(l=>l.tipo==='fatura'?htmlFaturaFuturo(l):htmlEventoFuturo(l)).join('');
   });
   return h;
 }
-// a linha do titulo Atrasados leva o seletor dos anos anteriores (a lista de anos vem do servidor)
+// O total da linha Atrasados, sempre o que o servidor somou: o dos atrasados recentes e, depois de um "Ver", o do ano escolhido.
+function totalAtrasados(){
+  if(futurosSemContas()) return '';
+  const linha = (rotulo, a)=>`<span class="fut-atr-tot">${rotulo} · ${a.n} · ${fmtMoeda(a.valor)}</span>`;
+  if(futurosAnoTotal){
+    const g = futurosAnosExtra.find(x=>String(x.ano)===futurosAnoTotal) || {n:0, valor:0};
+    const tambemRecente = futurosDados.atrasados.some(a=>String(a.ano)===futurosAnoTotal);
+    return linha(` em ${esc(futurosAnoTotal)}${tambemRecente ? ' (antes dos recentes)' : ''}`, g);
+  }
+  const r = futurosDados.resumo.atrasados;
+  return r.n ? linha('', r) : '';
+}
+// a linha do titulo Atrasados leva o total e o seletor dos anos anteriores (a lista de anos vem do servidor)
 function htmlTituloAtrasados(){
   const anos = futurosDados.anosAnteriores || [];
-  if(!anos.length) return '<div class="fut-titulo atras"><span>Atrasados</span></div>';
+  const titulo = `<span>Atrasados${totalAtrasados()}</span>`;
+  if(!anos.length) return `<div class="fut-titulo atras">${titulo}</div>`;
   const sel = futurosAnoSel || String(anos[0]);
-  return `<div class="fut-titulo atras"><span>Atrasados</span><span class="fut-anos"><label for="futAno">Anos anteriores</label>`+
+  return `<div class="fut-titulo atras">${titulo}<span class="fut-anos"><label for="futAno">Anos anteriores</label>`+
     `<select id="futAno">${anos.map(a=>`<option ${String(a)===sel?'selected':''}>${a}</option>`).join('')}</select>`+
     `<button type="button" id="futAnoVer" ${futurosAnoBuscando?'disabled':''}>${futurosAnoBuscando?'Buscando...':'Ver'}</button></span></div>`;
 }
@@ -2315,11 +2358,12 @@ async function buscarAtrasadosDoAno(){
   const ano = (document.getElementById('futAno')||{}).value;
   if(!ano || futurosAnoBuscando) return;
   futurosAnoSel = ano;
-  if(futurosAnosExtra.some(g=>String(g.ano)===ano)){ toast(ano+' já está na tela.'); return; }
+  if(futurosAnosExtra.some(g=>String(g.ano)===ano)){ futurosAnoTotal = ano; renderFuturos(); toast(ano+' já está na tela.'); return; }
   futurosAnoBuscando = true; renderFuturos();
   try{
     const g = await db.futurosAno(ano);
-    if(g.n || g.meses.length){ futurosAnosExtra.push(g); toast(`${ano}: ${g.n} atrasado${g.n===1?'':'s'}. Toque no ano para abrir.`); }
+    futurosAnoTotal = ano;
+    if(g.n || g.meses.length){ futurosAnosExtra.push(g); toast(`${ano}: ${g.n} atrasado${g.n===1?'':'s'}.`); }
     else toast('Nenhum atrasado em '+ano+'.');
   }catch(e){ console.error('Falha ao buscar os atrasados do ano', e); toast('Não foi possível buscar os atrasados de '+ano+'.', true); }
   finally{ futurosAnoBuscando = false; renderFuturos(); }
@@ -2336,21 +2380,34 @@ function chipAviso(l){
 function renderFuturos(){
   const el = document.getElementById('listaFuturos');
   if(!el) return;
-  if(!futurosDados){ el.innerHTML = '<p class="muted">Carregando...</p>'; return; }
-  const r = futurosDados.resumo;
-  document.getElementById('futPagar').textContent = fmtMoeda(r.pagar);
-  document.getElementById('futReceber').textContent = fmtMoeda(r.receber);
-  document.getElementById('futAtrasados').textContent = r.atrasados.n ? `${r.atrasados.n} · ${fmtMoeda(r.atrasados.valor)}` : '0';
-  document.getElementById('futMetricaAtras').classList.toggle('alerta', r.atrasados.n > 0);
-  document.getElementById('futMetricaAtras').classList.toggle('sem-atraso', r.atrasados.n === 0);
+  const hdr = document.querySelector('header');
+  document.documentElement.style.setProperty('--hdr-h', (hdr ? hdr.offsetHeight : 0) + 'px');
+  buscaFut.desenharPeriodo();
+  const contador = document.getElementById('contadorFuturos');
+  if(!futurosDados){
+    contador.textContent = '';
+    buscaFut.carregando();
+    el.innerHTML = '<p class="muted">Carregando...</p>';
+    return;
+  }
   const grupos = futurosGrupos();
-  // o grupo Atrasados sempre existe (leva o seletor dos anos anteriores); sem nada nele, ele some da lista, mas o seletor continua
-  const vazio = grupos.every(g=>g.atrasado ? !g.anos.length : !g.itens.length);
+  const n = grupos.reduce((s,g)=> s + (g.atrasado ? g.anos.reduce((t,a)=>t + a.meses.reduce((u,m)=>u+m.itens.length, 0), 0) : g.itens.length), 0);
+  const periodo = buscaFut.periodo();
+  contador.textContent = buscaFut.buscando()
+    ? `${n} evento(s) exibido(s) do resultado da busca`
+    : periodo==='mes' ? `${n} evento(s) em ${rotuloMes(buscaFut.mes())}` : `${n} evento(s) nos próximos ${buscaFut.dias()} dias`;
+  // so os status da lista do servidor: os antigos que ainda existam num previsto nao viram opcao de filtro
+  buscaFut.desenharResumo(n, new Set());
+  buscaFut.desenharFim();
+  // o titulo Atrasados sempre existe (leva o seletor dos anos anteriores), mesmo com a lista vazia
   const semAtrasados = grupos[0].anos.length === 0;
-  el.innerHTML = (futurosDados.truncado ? '<p class="muted">Mostrando os 1000 primeiros eventos.</p>' : '') +
-    (vazio ? '<p class="muted">Nenhum evento futuro. Crie um lançamento na aba Lançar com uma data futura.</p>' : '') +
+  const nada = !futurosDados.resumo.atrasados.n && !futurosDados.meses.length && !futurosAnosExtra.length;
+  const vazio = n ? '' : (nada
+    ? '<p class="muted">Nenhum evento futuro. Crie um lançamento na aba Lançar com uma data futura.</p>'
+    : `<div class="hist-vazio"><b>Nenhum evento encontrado.</b>${buscaFut.nFiltros()||buscaFut.buscando()?'<button type="button" data-hist-limpar>Limpar busca e filtros</button>':''}</div>`);
+  el.innerHTML = (futurosDados.truncado ? '<p class="muted">Mostrando os 1000 primeiros eventos.</p>' : '') + vazio +
     '<div class="fut-tabela"><div class="fut-tabela-in">'+
-    (vazio ? '' : '<div class="fut-cab"><span>Data</span><span>Evento</span><span>Meio de pagamento</span><span>Forma de pagamento</span><span style="text-align:right">Valor</span><span></span></div>')+
+    (n ? `<div class="fut-cab"><span><button type="button" class="hist-th" data-hist-ordem>Data ${buscaFut.asc()?'↑':'↓'}</button></span><span>Evento</span><span>Meio de pagamento</span><span>Forma de pagamento</span><span style="text-align:right">Valor</span><span></span></div>` : '')+
     grupos.map(g=> g.atrasado
       ? htmlTituloAtrasados() + (semAtrasados ? '' : `<div class="fut-grupo">${g.anos.map(htmlBlocoAtrasados).join('')}</div>`)
       : `<div class="fut-titulo"><span>${esc(g.titulo)}</span></div><div class="fut-grupo">${g.itens.map(l=>l.tipo==='fatura'?htmlFaturaFuturo(l):htmlEventoFuturo(l)).join('')}</div>`).join('')+
@@ -3056,9 +3113,10 @@ document.getElementById('listaFuturos').addEventListener('click', e=>{
   const bl = e.target.closest('[data-fut-bloco]');
   if(bl){ futurosBlocos[bl.dataset.futBloco] = bl.getAttribute('aria-expanded') !== 'true'; renderFuturos(); }
   if(e.target.closest('#futAnoVer')) buscarAtrasadosDoAno();
+  if(e.target.closest('[data-hist-ordem]')) buscaFut.inverterOrdem();
+  if(e.target.closest('[data-hist-limpar]')) buscaFut.limparTudo();
 });
 document.getElementById('listaFuturos').addEventListener('change', e=>{ if(e.target.id === 'futAno') futurosAnoSel = e.target.value; });
-document.getElementById('futMostrarOcultos').addEventListener('change', renderFuturos);
 function mesAbrev(ym){ const [y,m] = ym.split('-').map(Number); return MESES_NOME[m-1].slice(0,3) + '/' + y; }
 // O cache guarda os 1000 lançamentos mais recentes: serve se for tudo o que existe ou se já chega até o início do escopo.
 function cacheCobre(ini){
