@@ -5,7 +5,7 @@ const vm = require('vm');
 const assert = require('assert');
 const Recorrencia = require('./recorrencia.js');
 
-const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8');
+const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'js', 'repetir.js'), 'utf8'); // app.js e o componente web/js/repetir.js
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const funcao = (nome, assinc) => {
   const ini = (assinc ? 'async ' : '') + 'function ' + nome + '(';
@@ -42,6 +42,7 @@ function novoCtx(campos) {
     IC_PILHA: '<pilha>', IC_REC: '<rec>', SVG_REP: () => '', toast: () => {}
   };
   vm.createContext(ctx);
+  ctx.A = ctx; // o componente le o app por A.xxx: no teste o proprio contexto faz o papel do app
   ctx.els = els; ctx.el = el;
   return ctx;
 }
@@ -166,8 +167,8 @@ const estado = (modo, extra) => ({ repetir: true, origem: 'form', posicoes: ['ve
 
   // RL-F8: a tela, a subtela e as rodas contam como camadas do botao voltar
   await teste('camadas do botao voltar: o pv conta tela, subtela e rodas (T12)', () => {
-    assert.ok(app.includes("if(pv) n += 1 + (pv.tela !== 'main' ? 1 : 0) + (pv.sheet ? 1 : 0);"));
-    assert.ok(app.includes('if(pv){ pvVoltar(); return; }'));
+    assert.ok(app.includes("return pv ? 1 + (pv.tela !== 'main' ? 1 : 0) + (pv.sheet ? 1 : 0) : 0;") && app.includes('n += Repetir.camadas();'));
+    assert.ok(app.includes('if(Repetir.estado()){ Repetir.voltar(); return; }'));
   });
 
   // RL-F9: o codigo antigo do lancamento novo saiu; a edicao ainda tem a caixa Avisar
@@ -181,7 +182,7 @@ const estado = (modo, extra) => ({ repetir: true, origem: 'form', posicoes: ['ve
 
   await teste('Não repetir volta ao padrao e a tela nao oferece Só este (T3, T9)', () => {
     assert.ok(!funcao('pvTelaRepetirUnica').includes('Só este'));
-    assert.ok(app.includes('data-a="naoRepetir"') && app.includes("if(a==='naoRepetir'){ resetarFormRep(); return fecharPrever(); }"));
+    assert.ok(app.includes('data-a="naoRepetir"') && app.includes("if(a==='naoRepetir'){ A.resetarFormRep(); return fecharPrever(); }"));
   });
 
   // lancamento sem repeticao: a linha Avisar de Mais abre a mesma tela Avisar (prazo de 30 dias) e o que se escolhe vale ao voltar
@@ -190,6 +191,8 @@ const estado = (modo, extra) => ({ repetir: true, origem: 'form', posicoes: ['ve
     carregar(c, 'dataFuturaForm', 'pvCalcular', 'pvCalcularLancar', 'pvTelaAvisar', 'formDataLancar', 'pvVoltar', 'preencherAvisoNoFormulario', 'lerAvisoDoFormulario', 'avisoFormVisivel');
     c.atualizarAviso = () => {}; c.formRep = { modo: 'uma' };
     vm.runInContext(constante('novoAvisoForm') + 'let formAviso = novoAvisoForm();', c);
+    // o `let formAviso` do teste mora no contexto, nao no objeto: o A do componente o alcanca por get/set
+    c.A = Object.create(c, { formAviso: { get: () => vm.runInContext('formAviso', c), set: (v) => vm.runInContext('formAviso = ' + JSON.stringify(v), c) } });
     c.pv = estado('uma', { soAviso: true, tela: 'avi', aviso: { on: true, dias: [30, 1], insistir: false } });
     const t = vm.runInContext('pvTelaAvisar()', c);
     assert.ok(t.includes('Para um vencimento em') && !t.includes('Vale para a primeira cópia'), t);

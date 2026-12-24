@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
 const T = require('./js/telacheia.js');
-const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8');
+const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'js', 'repetir.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 let falhas = 0;
 const teste = (nome, fn) => { try { fn(); console.log('ok   ' + nome); } catch (e) { falhas++; console.error('FALHOU: ' + nome + '\n  ' + e.message); } };
@@ -43,7 +43,7 @@ teste('o app carrega o componente antes de si e abre todas as telas por montarTc
     assert.ok(!app.includes('function ' + n + '('), n + ' mora em telacheia.js');
 });
 teste('cada modo tem tela e rodape; o pvRender so despacha', () => {
-  for (const m of ['repetir', 'lote', 'fatura', 'paga']) assert.ok(new RegExp('\\n  ' + m + ':\\{tela:').test(app), m);
+  for (const m of ['repetir', 'lote', 'fatura', 'externo']) assert.ok(new RegExp('\\n  ' + m + ':\\{tela:').test(app), m);
   assert.ok(app.includes('fatura:{tela:()=> pvTelaAvisar(), barra:()=> pvBarraFatura()}'), 'a fatura leva o rodape Salvar');
   assert.ok(app.includes('const modo = MODOS_TC[modoTc()], tela = modo.tela();'));
   assert.ok(!/pvTelaPrincipal|pvTelaRepetir\(/.test(app));
