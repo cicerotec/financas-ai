@@ -16,7 +16,7 @@ Um componente só para a tela cheia de **Repetir** (N vezes e Recorrente) e **Av
 - **R6.** A tela fica igual à demo aprovada (Lançar v12, Histórico v6, Futuros v5): só o lugar do código muda.
 
 ## Fora do componente (de propósito)
-Linha-resumo "Repetir ›" e "Avisar ›" do Lançar, estado do formulário (`formRep`, `formAviso`), botões de ação das tabelas, recorrências ativas (`recAtivas`, Parar recorrência) e Paga a fatura.
+Linha-resumo "Repetir ›" e "Avisar ›" do Lançar, estado do formulário (`formRep`, `formAviso`), botões de ação das tabelas, a lista de recorrências ativas (`recAtivas`, carga e chip) e Paga a fatura.
 
 ## Premissas
 Nenhuma regra nova. A dependência do componente com o app (R3) está escrita no `configurar` e provada por teste.
