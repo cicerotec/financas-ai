@@ -18,11 +18,11 @@ function htmlConta(s){
   const dica = s.apelido ? '' : '<button type="button" class="cta-dica" data-conta="listas">Defina seu nome em <b>Listas</b></button>';
   return `<div class="cta-eu"><span class="cta-av" aria-hidden="true">${esc(usInicial(s.nome))}</span><div><b>${esc(s.nome)}</b>${sub}</div></div>${dica}${seletor}`;
 }
-const US_SAIR = '<hr class="mn-sep"><button type="button" class="mn-it mn-sair" role="menuitem" data-conta="sair"><span class="mn-ic">🚪</span>Sair</button>';
+const usSair = ()=>`<hr class="mn-sep"><button type="button" class="mn-it mn-sair" role="menuitem" data-conta="sair"><span class="mn-ic">${Icones.desenho('sair')}</span>Sair</button>`;
 
 // Topo do menu do celular (antes das telas) e fim dele (depois das telas). Sem sessao (ambiente sem login), nada.
 function htmlContaTopo(){ const s = usSessao(); return s ? htmlConta(s) + '<hr class="mn-sep">' : ''; }
-function htmlContaFim(){ return usSessao() ? US_SAIR : ''; }
+function htmlContaFim(){ return usSessao() ? usSair() : ''; }
 
 // Botao do computador: a inicial e o nome.
 function usAtualizar(){
@@ -43,7 +43,7 @@ function usFechar(voltarFoco){
 function usAbrir(){
   const s = usSessao(); if(!s) return;
   const drop = document.getElementById('usrDrop');
-  drop.innerHTML = htmlConta(s) + US_SAIR;
+  drop.innerHTML = htmlConta(s) + usSair();
   drop.hidden = false;
   document.getElementById('usrBtn').setAttribute('aria-expanded', 'true');
 }
