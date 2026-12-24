@@ -34,7 +34,7 @@ assert.ok(/filter\(c=>!c\.encerrado\)/.test(app), 'Cartao esconde o encerrado');
 assert.ok(/marcaDesativado\(b\)/.test(app) && /marcaDesativado\(c\.meio\)/.test(app), 'a marca aparece em Saldos e Cartao');
 
 // 6. Historico: marca na linha e no filtro; as acoes que o servidor recusaria aparecem apagadas, com o motivo, e somem dos icones da tabela
-assert.ok(/marcaDesativado\(l\.banco/.test(app) && /\$\{marcaDesativado\(x\)\}/.test(app), 'a marca aparece na linha e no filtro de meio');
+assert.ok(/marcaDesativado\(l\.banco/.test(app) && /marcaMeio:m=>marcaDesativado\(m\)/.test(app), 'a marca aparece na linha e no filtro de meio');
 assert.ok(/const off = meioDesativado\(l\.banco\)/.test(app) && /desab:true/.test(app), 'as acoes de um meio desativado ficam apagadas');
 assert.ok(/acoesDoEvento\(l\)\.filter\(a=>!a\.desab\)/.test(app), 'na tabela so ficam os icones que valem');
 assert.ok(/aria-disabled="true">\$\{a\.t\}<small>\$\{esc\(a\.motivo\)\}/.test(app), 'a janela mostra o motivo de cada acao apagada');
