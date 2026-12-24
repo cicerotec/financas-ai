@@ -815,7 +815,7 @@ body.lote-ativo #tab-historico{padding-bottom:84px;}
 .hist-jan .tag,.hist-jan .tag.on{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;font-size:15px;overflow-wrap:anywhere;background:var(--card);color:var(--text);border:1px solid var(--border);}
 .hist-jan .tag.on{background:var(--accent-bg);border-color:var(--accent);font-weight:600;}
 .hist-jan .tag.on::before{content:'✓ ';}
-.hist-jan #histTags .muted{font-size:13px;}
+.hist-jan .bl-tags .muted{font-size:13px;}
 .hist-jan .fut-sw{border-top:1px solid var(--border);margin-top:10px;min-height:56px;padding:8px 4px 0;font-size:14px;color:var(--text);}
 .hist-jan .fut-sw small{display:block;font-size:12.5px;}
 .hf-rod{display:flex;gap:8px;margin-top:10px;}
