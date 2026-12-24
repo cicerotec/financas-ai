@@ -16,12 +16,13 @@ function desenhar({ carregado, falhou = false }) {
   const nada = () => {};
   const ctx = {
     document: { getElementById: el, querySelectorAll: () => [], querySelector: () => null, documentElement: el('html') },
-    MQ_TABELA: { matches: false }, DIAS_PERIODO: { '30d': 30 }, periodoHist: '30d', mesSel: '2026-12', tudoHist: false,
-    modoBuscaTexto: false, modoMesEspecifico: false, lancamentosBusca: [], lancamentosMes: [], lancamentosCache: [],
-    filStatusSelecionados: new Set(), filBancoSelecionados: new Set(), seletorHist: null, escopoBuscaTxt: '', listaHistAtual: [],
-    lancsOuv: { carregado: () => carregado }, histFalhou: falhou,
-    renderFuturos: nada, renderChipsHist: nada, renderFiltrosHistCampos: nada, renderBarraLote: nada,
-    nFiltrosHist: () => 0, inicioPeriodoHist: () => new Date(), chaveDia: () => '', diaLocal: () => '', rotuloMes: () => '', mesAbrev: () => '', esc: String
+    MQ_TABELA: { matches: false }, modoMesEspecifico: false, lancamentosBusca: [], lancamentosMes: [], lancamentosCache: [],
+    listaHistAtual: [], lancsOuv: { carregado: () => carregado }, histFalhou: falhou,
+    buscaHist: {
+      periodo: () => '30d', mes: () => '2026-12', asc: () => false, buscando: () => false, dias: () => 30, inicioPeriodo: () => new Date(),
+      nFiltros: () => 0, casa: () => true, desenharPeriodo: nada, desenharResumo: nada, desenharFim: nada, carregando: nada
+    },
+    renderFuturos: nada, renderBarraLote: nada, statusPresentes: () => new Set(), chaveDia: () => '', diaLocal: () => '', rotuloMes: () => '', esc: String
   };
   vm.createContext(ctx);
   vm.runInContext(fonte + '\nrenderHistorico();', ctx);
