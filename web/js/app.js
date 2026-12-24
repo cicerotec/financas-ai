@@ -172,19 +172,6 @@ function fotoDoLancamentoForm(){
     data:formDataLancar().toISOString(), dataFutura:dataFuturaForm()};
 }
 function resetarFormRep(){ formRep = novoFormRep(); atualizarLinhaRep(); atualizarCampoRep(); }
-async function pararRecorrencia(id){
-  const l = acharLancamento(id), r = l && recorrenciaDe(l);
-  if(!r || !db) return;
-  if(!(await confirmarModal(`Parar a recorrência de "${l.descricao}" (${Recorrencia.rotuloIntervalo(r.intervalo)})? Nenhuma cópia nova será criada. As cópias que já estão em Futuros continuam lá; exclua uma a uma se não as quiser.`, 'Parar recorrência'))) return;
-  try{
-    await db.pararRecorrencia(r.id);
-    toast('✓ Recorrência parada. As cópias já criadas continuam em Futuros.');
-    carregarRecorrencias();
-  }catch(err){
-    console.error(err);
-    toast(msgErro(err, 'Não foi possível parar a recorrência. Tente de novo.'), true);
-  }
-}
 document.getElementById('fRepAbrir').addEventListener('click', ()=>Repetir.abrirForm({repeticao:formRep, lancamento:fotoDoLancamentoForm(),
   aoConcluir:r=>{ formRep = r; atualizarLinhaRep(); }, aoNaoRepetir:resetarFormRep}));
 
@@ -233,6 +220,8 @@ let editandoId = null;
 // O que o componente Repetir (web/js/repetir.js) usa do app, num lugar so. Os `let` entram por get/set para o componente ver sempre o valor de agora.
 Repetir.configurar({
     acharLancamento,
+    confirmarModal,
+    recorrenciaDe,
     apagarMarcas,
     avisar,
     get capitalizar(){ return capitalizar; },
@@ -2556,7 +2545,7 @@ function executarAcaoRegistro(acao, id){
   if(acao==='editar') iniciarEdicao(id);
   if(acao==='copiar') iniciarCopia(id);
   if(acao==='repetir') Repetir.abrirLancamento(id);
-  if(acao==='pararRec') pararRecorrencia(id);
+  if(acao==='pararRec') Repetir.parar(id);
   if(acao==='ocultar') ocultarLancamento(id);
   if(acao==='excluir') excluirLancamento(id);
 }

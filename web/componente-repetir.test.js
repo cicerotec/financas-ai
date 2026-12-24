@@ -13,10 +13,10 @@ const teste = (nome, fn) => fila.push(async () => { try { await fn(); console.lo
 
 teste('o app nao tem tela, estado, calculo nem gravacao de repeticao: so chama Repetir.*', () => {
   for (const n of ['pvRender', 'pvClique', 'pvVoltar', 'pvCalcular', 'pvCalcularLancar', 'pvCalcularLote', 'pvTelaRepetirUnica', 'pvTelaIntervalo', 'pvTelaAvisar', 'pvTelaLote', 'pvCriar', 'pvConcluirLancar',
-    'pvSalvarFatura', 'ativarRecorrencia', 'abrirRepetirLancar', 'abrirRepetirLancamento', 'abrirAvisoForm', 'abrirAvisoFatura', 'abrirAvisoPadrao', 'abrirLote', 'montarTc', 'fecharPrever', 'avisoInicial'])
+    'pvSalvarFatura', 'ativarRecorrencia', 'abrirRepetirLancar', 'abrirRepetirLancamento', 'abrirAvisoForm', 'abrirAvisoFatura', 'abrirAvisoPadrao', 'abrirLote', 'montarTc', 'fecharPrever', 'avisoInicial', 'pararRecorrencia'])
     assert.ok(!new RegExp('function ' + n + '\\(').test(app), n + ' deveria morar so em repetir.js');
   assert.ok(!/^let pv\b/m.test(app) && !/\bpv = \{/.test(app), 'o app nao guarda o estado pv');
-  for (const c of ['Repetir.abrirForm(', 'Repetir.abrirAviso(', 'Repetir.abrirLancamento(id)', 'Repetir.abrirLote()', 'Repetir.abrirAvisoFatura(', 'Repetir.abrirAvisoPadrao('])
+  for (const c of ['Repetir.abrirForm(', 'Repetir.abrirAviso(', 'Repetir.abrirLancamento(id)', 'Repetir.parar(id)', 'Repetir.abrirLote()', 'Repetir.abrirAvisoFatura(', 'Repetir.abrirAvisoPadrao('])
     assert.ok(app.includes(c), 'falta a chamada ' + c);
 });
 teste('o componente nao conhece o formulario do Lancar: recebe uma foto e devolve o resultado por callback', () => {
@@ -65,5 +65,18 @@ teste('o Lancar e o Historico/Futuros desenham a mesma tela Repetir (N vezes e R
     R.fechar(); assert.ok(R.estado() === null && R.camadas() === 0);
     R.abrirAviso({ aviso: { on: false, dias: [1, 0], insistir: true }, lancamento: foto, aoConcluir() {} }); assert.ok(tela().includes('Avisar') && R.camadas() === 2); R.fechar();
   }
+});
+teste('Parar recorrencia: so na ponta, pergunta antes, grava e relê; recusar nao faz nada', async () => {
+  const chamadas = [];
+  const ctx = { document: { addEventListener() {} }, Recorrencia, console, setTimeout, clearTimeout, module: undefined };
+  ctx.window = ctx; ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(casca, ctx); vm.runInContext(rep, ctx);
+  const l = { id: 'l1', descricao: 'Luz' }, regra = { id: 'r1', intervalo: 1, ultimoId: 'l1' };
+  const montar = (confirma, ponta, falha) => ({ acharLancamento: () => l, recorrenciaDe: () => (ponta ? regra : null), confirmarModal: async (m) => { chamadas.push('pergunta:' + m.slice(0, 20)); return confirma; },
+    db: { pararRecorrencia: async (id) => { chamadas.push('parar:' + id); if (falha) throw new Error('x'); } }, toast: (t, erro) => chamadas.push('toast:' + (erro ? 'erro' : 'ok')), carregarRecorrencias: () => chamadas.push('relê'), msgErro: String });
+  const rodar = async (...a) => { chamadas.length = 0; ctx.Repetir.configurar(montar(...a)); await ctx.Repetir.parar('l1'); return chamadas.join(','); };
+  assert.strictEqual(await rodar(true, true), 'pergunta:Parar a recorrência ,parar:r1,toast:ok,relê');
+  assert.strictEqual(await rodar(false, true), 'pergunta:Parar a recorrência ');
+  assert.strictEqual(await rodar(true, false), '', 'fora da ponta nem pergunta');
+  assert.strictEqual(await rodar(true, true, true), 'pergunta:Parar a recorrência ,parar:r1,toast:erro');
 });
 (async () => { for (const f of fila) await f(); process.exit(falhas ? 1 : 0); })();
