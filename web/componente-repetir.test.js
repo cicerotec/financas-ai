@@ -16,8 +16,14 @@ teste('o app nao tem tela, estado, calculo nem gravacao de repeticao: so chama R
     'pvSalvarFatura', 'ativarRecorrencia', 'abrirRepetirLancar', 'abrirRepetirLancamento', 'abrirAvisoForm', 'abrirAvisoFatura', 'abrirAvisoPadrao', 'abrirLote', 'montarTc', 'fecharPrever', 'avisoInicial'])
     assert.ok(!new RegExp('function ' + n + '\\(').test(app), n + ' deveria morar so em repetir.js');
   assert.ok(!/^let pv\b/m.test(app) && !/\bpv = \{/.test(app), 'o app nao guarda o estado pv');
-  for (const c of ['Repetir.abrirForm()', 'Repetir.abrirAviso()', 'Repetir.abrirLancamento(id)', 'Repetir.abrirLote()', 'Repetir.abrirAvisoFatura(', 'Repetir.abrirAvisoPadrao('])
+  for (const c of ['Repetir.abrirForm(', 'Repetir.abrirAviso(', 'Repetir.abrirLancamento(id)', 'Repetir.abrirLote()', 'Repetir.abrirAvisoFatura(', 'Repetir.abrirAvisoPadrao('])
     assert.ok(app.includes(c), 'falta a chamada ' + c);
+});
+teste('o componente nao conhece o formulario do Lancar: recebe uma foto e devolve o resultado por callback', () => {
+  assert.ok(!/document\.getElementById\('f[A-Z]/.test(rep), 'repetir.js nao le campo do formulario');
+  assert.ok(!/A\.(formRep|formAviso|atualizarAviso|atualizarLinhaRep|resetarFormRep|dataFuturaForm|lerValorForm)/.test(rep), 'nem o estado dele');
+  for (const n of ['formRep', 'formAviso', 'atualizarLinhaRep', 'resetarFormRep', 'dataFuturaForm', 'lerValorForm'])
+    assert.ok(!new RegExp('\\n    (get )?' + n + '\\b').test(app.slice(app.indexOf('Repetir.configurar({'), app.indexOf('\n});', app.indexOf('Repetir.configurar({')))), n + ' nao deveria estar no configurar');
 });
 teste('todo ponto de entrada abre a mesma tela por montarTc e MODOS_TC', () => {
   for (const n of ['abrirRepetirLancar', 'abrirRepetirLancamento', 'abrirAvisoForm', 'abrirLote', 'abrirAvisoFatura', 'abrirAvisoPadrao']) {
@@ -48,7 +54,8 @@ teste('o Lancar e o Historico/Futuros desenham a mesma tela Repetir (N vezes e R
   vm.runInContext(rep, ctx);
   const R = ctx.Repetir; R.configurar(A);
   const tela = () => doc._tc.html;
-  R.abrirForm(); const form = tela(); R.fechar();
+  const foto = { descricao: 'Luz', valor: 100, forma: 'PAGO', data: '2027-01-10T12:00:00.000Z', dataFutura: true };
+  R.abrirForm({ repeticao: { modo: 'uma', qtd: 3, meses: 1, aviso: { on: false, dias: [1, 0], insistir: true } }, lancamento: foto, aoConcluir() {}, aoNaoRepetir() {} }); const form = tela(); R.fechar();
   await R.abrirLancamento('l1');
   {
     const lanc1 = tela();
@@ -56,7 +63,7 @@ teste('o Lancar e o Historico/Futuros desenham a mesma tela Repetir (N vezes e R
     for (const t of [form, lanc1]) assert.ok(t.includes('Avisar') && t.includes('Repetir quantas vezes'), t);
     assert.ok(R.camadas() === 1);
     R.fechar(); assert.ok(R.estado() === null && R.camadas() === 0);
-    R.abrirAviso(); assert.ok(tela().includes('Avisar') && R.camadas() === 2); R.fechar();
+    R.abrirAviso({ aviso: { on: false, dias: [1, 0], insistir: true }, lancamento: foto, aoConcluir() {} }); assert.ok(tela().includes('Avisar') && R.camadas() === 2); R.fechar();
   }
 });
 (async () => { for (const f of fila) await f(); process.exit(falhas ? 1 : 0); })();
