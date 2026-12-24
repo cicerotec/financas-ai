@@ -30,18 +30,23 @@ nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;}
 nav button{border:1px solid var(--border);background:var(--card);color:var(--text);padding:7px 12px;border-radius:20px;font-size:13px;white-space:nowrap;cursor:pointer;}
 nav button.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
 @media (hover:hover){nav button:not(.active):hover,nav button:not(.active):focus-visible{background:var(--accent-bg);border-color:var(--accent);}}
-/* Menu do app (padrao: .ai/padrao-de-telas.md, demos/demo-futuros.html). Celular e janela < 1160 px: nome da tela + menu ⋮.
-   Janela larga: o h1 e as abas em botoes de sempre. */
+/* Menu do app (padrao: .ai/padrao-de-telas.md, demo-menu-v4-icones). Celular e janela < 1160 px: quatro icones (o primeiro
+   e variavel, js/icones.js), olho e menu ⋮, sem o nome da tela. Janela larga: o h1 e as abas em botoes de sempre. */
 header h1,header nav{display:none;}
-.mn-bar{display:flex;align-items:center;gap:2px;min-height:56px;}
-.mn-nome{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15;}
-.mn-tela{font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.mn-at{width:56px;height:52px;border:0;border-radius:14px;background:transparent;color:var(--text);cursor:pointer;flex:none;padding:0;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
-.mn-at-ic{font-size:20px;line-height:1;}
-.mn-at-lb{font-size:11px;line-height:1.1;color:var(--muted);}
+/* a primeira coluna e fixa e larga o bastante para "Configurações": trocar de tela nao mexe os outros icones */
+.mn-bar{display:grid;grid-template-columns:74px repeat(3,minmax(0,1fr)) 44px 44px;align-items:center;min-height:68px;}
+.mn-ats{display:contents;}
+.mn-at{min-width:0;height:62px;border:0;border-radius:14px;background:transparent;color:var(--text);cursor:pointer;padding:6px 0 0;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;}
+.mn-at svg{width:24px;height:24px;flex:none;}
+.mn-at-lb{font-size:11px;line-height:1.15;text-align:center;white-space:nowrap;color:var(--muted);}
 .mn-at[aria-current="page"]{background:var(--accent-bg);}
 .mn-at[aria-current="page"] .mn-at-lb{color:var(--text);font-weight:600;}
 .mn-at:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+@media (max-width:1159px){header{padding-left:8px;padding-right:8px;}}
+.mn-bar .mn-ib{width:44px;}
+/* a barra tem seis colunas fixas: os atalhos ainda nao desenhados nao podem puxar o olho e o ⋮ para a esquerda */
+.mn-bar .olho{grid-column:5;}
+.mn-bar #mnBtn{grid-column:6;}
 .mn-ib{width:48px;height:48px;border:0;background:transparent;color:var(--text);border-radius:50%;cursor:pointer;display:grid;place-items:center;flex:none;padding:0;}
 .mn-ib[aria-expanded="true"]{background:var(--accent-bg);}
 .mn-ib svg{width:24px;height:24px;}
@@ -52,7 +57,8 @@ header h1,header nav{display:none;}
 .mn-it{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;text-align:left;padding:0 10px;border-radius:10px;cursor:pointer;}
 .mn-it:hover,.mn-it.on{background:var(--accent-bg);}
 .mn-it.on{font-weight:600;}
-.mn-ic{width:22px;text-align:center;font-size:17px;flex:none;}
+.mn-ic{width:22px;display:flex;justify-content:center;flex:none;}
+.mn-ic svg{width:20px;height:20px;}
 .mn-ck{margin-left:auto;color:var(--accent);font-weight:700;}
 .mn-sep{border:0;border-top:1px solid var(--border);margin:4px 6px;}
 /* Conta de quem esta logado (nome, espaco e Sair): topo e fim do menu do celular e botao do computador. Demo: .ai/demos/demo-menu-usuario.html */
