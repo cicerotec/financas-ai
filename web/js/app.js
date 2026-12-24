@@ -173,17 +173,8 @@ function atualizarLinhaRep(){
 function atualizarCampoRep(){ document.getElementById('fRepWrap').classList.toggle('hidden', !!editandoId); } // repetir um lancamento que ja existe e a acao do Historico e de Futuros
 function resetarFormRep(){ formRep = novoFormRep(); atualizarLinhaRep(); atualizarCampoRep(); }
 function montarTc(rotulo){
-  const el = document.createElement('div');
-  el.className = 'tc'; el.id = 'tc';
-  el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
-  el.setAttribute('aria-label', rotulo);
-  el.addEventListener('click', pvClique);
-  el.addEventListener('change', e=>{ if(pv && pv.paga && e.target.id === 'fatMes'){ pv.ym = e.target.value; pvRender(false); } });
-  document.body.appendChild(el);
-  document.documentElement.style.overflow = 'hidden';
-  pvRender(true);
-  const voltar = el.querySelector('.tc-hd button');
-  if(voltar) voltar.focus();
+  TelaCheia.abrir(rotulo, {clique:pvClique, desenhar:pvRender,
+    muda:e=>{ if(pv && pv.paga && e.target.id === 'fatMes'){ pv.ym = e.target.value; pvRender(false); } }});
 }
 // Aviso com que a tela Repetir abre: o que o lancamento ja tem; sem aviso, desligado (ao ligar, 1 dia antes, no dia e insistir).
 function avisoInicial(base){
@@ -240,17 +231,8 @@ let pv = null;
 let selecaoHist = null;    // Historico: null = fora da selecao em lote; senao o conjunto de ids marcados
 let listaHistAtual = [];   // o que o Historico exibe agora ("Marcar os N da lista")
 
-function tcCk(on){ return `<span class="tc-ck${on?' on':''}" aria-hidden="true">${on?'✓':''}</span>`; }
-function tcCabeca(titulo, acao){ return `<div class="tc-hd"><button type="button" data-a="${acao}" aria-label="Voltar">←</button><h2>${esc(titulo)}</h2></div>`; }
-function tcLinha(para, titulo, valor){
-  return `<button type="button" class="tc-li" data-a="ir" data-to="${para}"><span class="t"><b>${titulo}</b><span class="s">${valor}</span></span><span class="go" aria-hidden="true">›</span></button>`;
-}
-function tcInterruptor(a, titulo, sub, ligado){
-  return `<div class="tc-li"><span class="t"><b>${titulo}</b>${sub?`<span class="s">${sub}</span>`:''}</span><button type="button" class="tc-sw" role="switch" aria-checked="${ligado}" data-a="${a}" aria-label="${esc(titulo)}"><i></i></button></div>`;
-}
-function tcOpcao(papel, a, rotulo, marcado, dado){
-  return `<button type="button" class="tc-li" role="${papel}" aria-checked="${marcado}" data-a="${a}" ${dado}><span class="t">${rotulo}</span>${tcCk(marcado)}</button>`;
-}
+// Os blocos de tela cheia vivem em web/js/telacheia.js (componente TelaCheia); aqui so os apelidos usados pelas telas.
+const {ck:tcCk, cabeca:tcCabeca, linha:tcLinha, interruptor:tcInterruptor, opcao:tcOpcao, roda:tcRoda} = TelaCheia;
 function pvData(iso){ return new Date(iso).toLocaleDateString('pt-BR'); }
 
 // Copias a criar, com o que ja existe marcado, a partir do estado das telas.
@@ -411,10 +393,16 @@ function pvConcluirLancar(){
   fecharPrever();
 }
 
-function pvTelaPrincipal(){
-  if(pv.repetir) return pvTelaRepetirUnica();
-  return pvTelaLote();
-}
+// Cada modo da tela cheia diz que tela mostra (por pv.tela) e que rodape tem; o pvRender so pergunta. O modo vem do que o pv carrega.
+//   repetir: Repetir e Avisar do Lancar, do Historico e de Futuros (inclui o Avisar solto)   lote: Tornar previstos
+//   fatura: aviso da fatura e aviso padrao do cartao (so a tela Avisar)                       paga: Paga a fatura
+function modoTc(){ return pv.paga ? 'paga' : pv.fatura ? 'fatura' : pv.lote ? 'lote' : 'repetir'; }
+const MODOS_TC = {
+  repetir:{tela:()=> pv.tela==='rep' ? pvTelaIntervalo() : pv.tela==='avi' ? pvTelaAvisar() : pvTelaRepetirUnica(), barra:()=> pv.tela==='main' ? pvBarra() : ''},
+  lote:{tela:()=> pv.tela==='rep' ? pvTelaRepetirLote() : pv.tela==='avi' ? pvTelaAvisar() : pv.tela==='dest' ? pvTelaDestino() : pvTelaLote(), barra:()=> pv.tela==='main' ? pvBarra() : ''},
+  fatura:{tela:()=> pvTelaAvisar(), barra:()=> pvBarraFatura()},
+  paga:{tela:()=> pvTelaPaga(), barra:()=> ''}
+};
 function pvBarra(){
   if(pv.repetir && pv.origem === 'form') return `<div class="tc-barra tc-barra-dupla">${formRep.modo !== 'uma' ? '<button type="button" class="tc-sec" data-a="naoRepetir">Não repetir</button>' : ''}<button type="button" class="tc-criar" data-a="concluir">Concluir</button></div>`;
   if(pv.repetir && pv.modo === 'rec') return `<div class="tc-barra"><button type="button" class="tc-criar" id="tcCriar" data-a="ativarRec" aria-busy="${pv.ocupado}">${pv.ocupado ? 'Ativando…' : 'Ativar recorrência'}</button></div>`;
@@ -423,10 +411,6 @@ function pvBarra(){
   const palavra = pv.lote ? 'previsto' : 'evento';
   const rotulo = pv.ocupado ? pv.progresso : (n ? `Criar ${n} ${palavra}${n===1?'':'s'}` : 'Criar');
   return `<div class="tc-barra"><button type="button" class="tc-criar" id="tcCriar" data-a="criar" aria-busy="${pv.ocupado}">${rotulo}</button></div>`;
-}
-function pvTelaRepetir(){
-  if(pv.repetir) return pvTelaIntervalo();
-  return pvTelaRepetirLote();
 }
 // A previa nao monta texto de aviso a partir do lancamento: o aviso diz so a contagem (spec telegram-vinculo, R20), entao a frase e fixa.
 function pvBalao(){
@@ -479,29 +463,6 @@ function pvPintarJanela(){
   el.className = 'tc-live' + (r.erro ? ' err' : '');
   el.textContent = r.erro || r.texto;
 }
-function tcRoda(itens, sel, aoMudar){
-  const caixa = document.createElement('div');
-  caixa.className = 'tc-wh';
-  caixa.innerHTML = '<div class="bar"></div><div class="sc"></div>';
-  const sc = caixa.querySelector('.sc');
-  itens.forEach((t,i)=>{
-    const d = document.createElement('div');
-    d.className = 'it' + (i===sel ? ' on' : ''); d.textContent = t;
-    d.onclick = ()=>sc.scrollTo({top:i*44, behavior:'smooth'});
-    sc.appendChild(d);
-  });
-  let espera;
-  sc.addEventListener('scroll', ()=>{
-    clearTimeout(espera);
-    espera = setTimeout(()=>{
-      const i = Math.max(0, Math.min(itens.length-1, Math.round(sc.scrollTop/44)));
-      sc.querySelectorAll('.it').forEach((e,k)=>e.classList.toggle('on', k===i));
-      aoMudar(i);
-    }, 90);
-  });
-  setTimeout(()=>{ sc.scrollTop = sel*44; }, 0);
-  return caixa;
-}
 function pvMontarRodas(){
   const j = pv && pv.sheet, alvo = document.getElementById('tcWheels');
   if(!j || !alvo) return;
@@ -518,8 +479,8 @@ function pvRender(topo){
   if(!el || !pv) return;
   const antes = el.querySelector('.tc-scr');
   const y = (!topo && antes) ? antes.scrollTop : 0;
-  const tela = pv.paga ? pvTelaPaga() : pv.tela==='rep' ? pvTelaRepetir() : pv.tela==='avi' ? pvTelaAvisar() : pv.tela==='dest' ? pvTelaDestino() : pvTelaPrincipal();
-  el.innerHTML = `<div class="tc-scr"><div class="tc-col">${tela}</div></div>${pv.fatura ? pvBarraFatura() : pv.tela==='main' && !pv.paga ? pvBarra() : ''}${pvHtmlJanela()}`;
+  const modo = MODOS_TC[modoTc()], tela = modo.tela();
+  el.innerHTML = `<div class="tc-scr"><div class="tc-col">${tela}</div></div>${modo.barra()}${pvHtmlJanela()}`;
   el.querySelector('.tc-scr').scrollTop = y;
   pvMontarRodas();
   pvPintarDica();
@@ -538,12 +499,7 @@ function pvVoltar(){
   if(pv.tela !== 'main' && !pv.fatura){ pv.tela = 'main'; return pvRender(true); }
   fecharPrever();
 }
-function fecharPrever(){
-  const el = document.getElementById('tc');
-  if(el) el.remove();
-  document.documentElement.style.overflow = '';
-  pv = null;
-}
+function fecharPrever(){ TelaCheia.fechar(); pv = null; }
 document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && pv) pvVoltar(); });
 
 async function pvCriar(){
@@ -630,16 +586,7 @@ async function abrirLote(){
     base:origens[0], ctx:{}, dup:'pular', tela:'main', sheet:null, erro:'', ocupado:false, progresso:'',
     rep:false, qtd:2, meses:1, aviso:{on:true, dias:[1,0], insistir:true}
   };
-  const el = document.createElement('div');
-  el.className = 'tc'; el.id = 'tc';
-  el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
-  el.setAttribute('aria-label','Tornar previstos');
-  el.addEventListener('click', pvClique);
-  document.body.appendChild(el);
-  document.documentElement.style.overflow = 'hidden';
-  pvRender(true);
-  const voltar = el.querySelector('.tc-hd button');
-  if(voltar) voltar.focus();
+  montarTc('Tornar previstos');
 }
 
 // Aviso da fatura do cartao (item 46): a MESMA tela "Avisar" do Prever, sem a tela principal por tras; o Salvar fica no rodape e a seta so desiste.
@@ -657,16 +604,7 @@ function abrirAvisoFatura(f){
     ctx:{}, tela:'avi', sheet:null, erro:'', ocupado:false, progresso:'', qtd:1, meses:1,
     aviso:{on:!!aviso, dias:aviso && Array.isArray(aviso.dias) ? [...aviso.dias] : [1,0], insistir:aviso ? aviso.insistir === true : true}
   };
-  const el = document.createElement('div');
-  el.className = 'tc'; el.id = 'tc';
-  el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
-  el.setAttribute('aria-label','Avisar');
-  el.addEventListener('click', pvClique);
-  document.body.appendChild(el);
-  document.documentElement.style.overflow = 'hidden';
-  pvRender(true);
-  const voltar = el.querySelector('.tc-hd button');
-  if(voltar) voltar.focus();
+  montarTc('Avisar');
 }
 // O aviso padrao do cartao (item 48): a mesma tela, aberta pela linha "Aviso (padrao)" de Configurar cartao. E so o modelo que o servidor copia para a fatura
 // quando ela ganha o primeiro vencimento; nao muda nenhuma fatura existente.
@@ -682,16 +620,7 @@ function abrirAvisoPadrao(meio){
     ctx:{}, tela:'avi', sheet:null, erro:'', ocupado:false, progresso:'', qtd:1, meses:1,
     aviso:{on:!!aviso, dias:aviso && Array.isArray(aviso.dias) ? [...aviso.dias] : [1,0], insistir:aviso ? aviso.insistir === true : true}
   };
-  const el = document.createElement('div');
-  el.className = 'tc'; el.id = 'tc';
-  el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true');
-  el.setAttribute('aria-label','Avisar');
-  el.addEventListener('click', pvClique);
-  document.body.appendChild(el);
-  document.documentElement.style.overflow = 'hidden';
-  pvRender(true);
-  const voltar = el.querySelector('.tc-hd button');
-  if(voltar) voltar.focus();
+  montarTc('Avisar');
 }
 async function pvSalvarFatura(){
   if(!pv || !pv.fatura || pv.ocupado) return;
