@@ -669,12 +669,9 @@ function abaAtual(){ const b = document.querySelector('nav button.active'); retu
 function irParaAba(t){
   if(t !== 'historico' && selecaoHist){ selecaoHist = null; renderBarraLote(); } // a selecao em lote e so do Historico
   document.body.dataset.aba = t;
-  const nomeAba = document.querySelector(`nav button[data-tab="${t}"]`);
-  if(nomeAba) document.getElementById('mnTela').textContent = nomeAba.textContent;
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active', x.dataset.tab===t));
-  document.querySelectorAll('.mn-at').forEach(x=>{
-    if(x.dataset.atalho===t) x.setAttribute('aria-current','page'); else x.removeAttribute('aria-current');
-  });
+  Icones.lembrar(t);
+  desenharAtalhos();
   document.querySelectorAll('main > section').forEach(sec=>sec.classList.add('hidden')); // so as abas: as <section> de dentro delas (janela de Tags) nao se escondem
   document.getElementById('tab-'+t).classList.remove('hidden');
   // Cada tela le so o que e dela. Historico e Tendencias leem os lancamentos (sob demanda); as outras saem deles.
@@ -731,10 +728,27 @@ function setupTabs(){
 
 // ---------- menu do app no celular (⋮): a lista vem das abas em botoes, que continuam sendo a fonte das telas ----------
 const MENU_APP = [
-  ['Dia a dia', [['lancar','✏️'],['historico','🕘'],['futuros','📅']]],
-  ['Acompanhar', [['cartao','💳'],['saldos','🏦'],['tendencias','📈']]],
-  ['Configurar', [['listas','🏷️'],['versoes','🧾'],['configuracoes','⚙️']]]
+  ['Dia a dia', ['lancar','historico','futuros']],
+  ['Acompanhar', ['cartao','saldos','tendencias']],
+  ['Configurar', ['listas','versoes','configuracoes']]
 ];
+const nomeDaTela = t=>{ const b = document.querySelector(`nav button[data-tab="${t}"]`); return b ? b.textContent : t; };
+// Topo do celular: os quatro botoes sao criados uma vez e so trocam o que mudou (o foco do teclado fica no botao).
+function desenharAtalhos(){
+  const caixa = document.getElementById('mnAts');
+  const atual = abaAtual();
+  Icones.atalhos(document.body.classList.contains('papel-member')).forEach((t, i)=>{
+    let b = caixa.children[i];
+    if(!b){ b = document.createElement('button'); b.type = 'button'; b.className = 'mn-at'; caixa.appendChild(b); }
+    if(b.dataset.atalho !== t){
+      const nome = nomeDaTela(t);
+      b.dataset.atalho = t;
+      b.setAttribute('aria-label', nome);
+      b.innerHTML = Icones.desenho(t) + `<span class="mn-at-lb">${Icones.linhas(t, nome).map(esc).join('<br>')}</span>`;
+    }
+    if(t === atual) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+}
 function fecharMenuApp(voltarFoco){
   const btn = document.getElementById('mnBtn');
   document.getElementById('mnDrop').hidden = true;
@@ -744,11 +758,10 @@ function fecharMenuApp(voltarFoco){
 }
 function abrirMenuApp(){
   const atual = abaAtual();
-  const nomeDe = t=>{ const b = document.querySelector(`nav button[data-tab="${t}"]`); return b ? b.textContent : t; };
   // topo: a conta (nome, espaco); meio: as telas; fim: Sair (usuario.js)
   document.getElementById('mnDrop').innerHTML = htmlContaTopo() + MENU_APP.map(([grupo, itens], i)=>
     (i ? '<hr class="mn-sep">' : '') + `<div class="mn-grp">${grupo}</div>` +
-    itens.map(([t, ic])=>`<button type="button" class="mn-it${t===atual?' on':''}" role="menuitem" data-tab="${t}"><span class="mn-ic">${ic}</span>${esc(nomeDe(t))}${t===atual?'<span class="mn-ck">✓</span>':''}</button>`).join('')
+    itens.map(t=>`<button type="button" class="mn-it${t===atual?' on':''}" role="menuitem" data-tab="${t}"><span class="mn-ic">${Icones.desenho(t)}</span>${esc(nomeDaTela(t))}${t===atual?'<span class="mn-ck">✓</span>':''}</button>`).join('')
   ).join('') + htmlContaFim();
   document.getElementById('mnDrop').hidden = false;
   document.getElementById('mnShade').hidden = false;
@@ -759,7 +772,8 @@ function abrirMenuApp(){
 function setupMenuApp(){
   const btn = document.getElementById('mnBtn'), drop = document.getElementById('mnDrop');
   btn.addEventListener('click', ()=>{ if(drop.hidden) abrirMenuApp(); else fecharMenuApp(false); });
-  document.querySelectorAll('.mn-at').forEach(a=>a.addEventListener('click', ()=>irParaAba(a.dataset.atalho)));
+  desenharAtalhos();
+  document.getElementById('mnAts').addEventListener('click', e=>{ const a = e.target.closest('.mn-at'); if(a) irParaAba(a.dataset.atalho); });
   document.getElementById('mnShade').addEventListener('click', ()=>fecharMenuApp(false));
   drop.addEventListener('click', e=>{
     const it = e.target.closest('.mn-it[data-tab]'); if(!it) return; // Sair e o bloco da conta (usuario.js) tem os seus

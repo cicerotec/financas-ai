@@ -20,6 +20,7 @@ els.usrDrop.hidden = true; // como no HTML
 let sessao = null;
 const chamadas = [];
 const ctx = {
+  Icones: require('./js/icones.js'),
   console, String, Array, JSON, Object,
   esc: (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
   fecharMenuApp: (v) => chamadas.push(['fecharMenuApp', v]),
