@@ -165,6 +165,12 @@ function atualizarLinhaRep(){
   atualizarAviso(); // a linha Avisar de Mais some quando a repeticao tem o seu proprio aviso
 }
 function atualizarCampoRep(){ document.getElementById('fRepWrap').classList.toggle('hidden', !!editandoId); } // repetir um lancamento que ja existe e a acao do Historico e de Futuros
+function formDataLancar(){ const v = document.getElementById('fData').value; return v ? new Date(v) : new Date(); }
+// O que o componente Repetir mostra do lancamento que esta sendo digitado: uma foto na hora de abrir (a tela cheia cobre o formulario, que nao muda enquanto ela esta aberta).
+function fotoDoLancamentoForm(){
+  return {descricao:document.getElementById('fDesc').value || '(sem descrição)', valor:Math.abs(lerValorForm()) || 0, forma:document.getElementById('fStatus').value,
+    data:formDataLancar().toISOString(), dataFutura:dataFuturaForm()};
+}
 function resetarFormRep(){ formRep = novoFormRep(); atualizarLinhaRep(); atualizarCampoRep(); }
 async function pararRecorrencia(id){
   const l = acharLancamento(id), r = l && recorrenciaDe(l);
@@ -179,7 +185,8 @@ async function pararRecorrencia(id){
     toast(msgErro(err, 'Não foi possível parar a recorrência. Tente de novo.'), true);
   }
 }
-document.getElementById('fRepAbrir').addEventListener('click', ()=>Repetir.abrirForm());
+document.getElementById('fRepAbrir').addEventListener('click', ()=>Repetir.abrirForm({repeticao:formRep, lancamento:fotoDoLancamentoForm(),
+  aoConcluir:r=>{ formRep = r; atualizarLinhaRep(); }, aoNaoRepetir:resetarFormRep}));
 
 let selecaoHist = null;    // Historico: null = fora da selecao em lote; senao o conjunto de ids marcados
 let listaHistAtual = [];   // o que o Historico exibe agora ("Marcar os N da lista")
@@ -227,8 +234,6 @@ let editandoId = null;
 Repetir.configurar({
     acharLancamento,
     apagarMarcas,
-    atualizarAviso,
-    atualizarLinhaRep,
     avisar,
     get capitalizar(){ return capitalizar; },
     carregarFuturos,
@@ -237,16 +242,12 @@ Repetir.configurar({
     get cartoesResumo(){ return cartoesResumo; }, set cartoesResumo(v){ cartoesResumo = v; },
     chavesExistentes,
     criarEventos,
-    dataFuturaForm,
     get db(){ return db; }, set db(v){ db = v; },
     esc,
     fmtMoeda,
-    get formAviso(){ return formAviso; }, set formAviso(v){ formAviso = v; },
-    get formRep(){ return formRep; }, set formRep(v){ formRep = v; },
     futurosLista,
     get lancamentosCache(){ return lancamentosCache; }, set lancamentosCache(v){ lancamentosCache = v; },
     lerDadosParaDuplicados,
-    lerValorForm,
     get listas(){ return listas; }, set listas(v){ listas = v; },
     lotePelaSelecao,
     get msgCartao(){ return msgCartao; }, set msgCartao(v){ msgCartao = v; },
@@ -254,7 +255,6 @@ Repetir.configurar({
     novoSerieId,
     podeMexer,
     recarregarCartao,
-    resetarFormRep,
     rotuloMes,
     sairDaSelecaoHist,
     get selecaoHist(){ return selecaoHist; }, set selecaoHist(v){ selecaoHist = v; },
@@ -1373,7 +1373,7 @@ function ligarLancar(){
 
 function setupHandlers(){
   ligarLancar();
-  document.getElementById('fAvisarAbrir').addEventListener('click', ()=>Repetir.abrirAviso());
+  document.getElementById('fAvisarAbrir').addEventListener('click', ()=>Repetir.abrirAviso({aviso:formAviso, lancamento:fotoDoLancamentoForm(), aoConcluir:a=>{ formAviso = a; atualizarAviso(); }}));
   document.getElementById('fData').addEventListener('change', atualizarCampoFatura);
   document.getElementById('fStatus').addEventListener('change', ()=>{
     document.getElementById('fFatura').value = String(ajustePadrao(document.getElementById('fStatus').value));
