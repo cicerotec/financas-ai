@@ -235,7 +235,7 @@ const pronta = op => { const m = montar(op); assert.strictEqual(m.c.ligarJanela(
   assert.ok(!m.c.chip('x').includes('Sem canal ativo'));
 
   // ---------- rotulos neutros e previa fixa (R19 e R20), no codigo do app ----------
-  const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'js', 'repetir.js'), 'utf8'); // app.js e o componente web/js/repetir.js
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const semComentario = app.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n').replace(/\s\/\/\s.*$/gm, ''); // sem os comentarios de linha inteira nem os do fim da linha
   assert.ok(!/Telegram/.test(semComentario.replace(/TelegramApp/g, '').replace(/getElementById\('telegramCard'\)/g, '')), 'nenhum texto de tela de aviso diz "Telegram" (so o cartao de Listas e a janela dizem o nome de um canal)');
@@ -253,7 +253,7 @@ const pronta = op => { const m = montar(op); assert.strictEqual(m.c.ligarJanela(
   assert.ok(corpo('camadasAbertas').includes("camadaVisivel('lcOv')"), 'a janela conta como camada');
   const fechar = corpo('fecharCamadaTopo');
   assert.ok(fechar.indexOf("camadaVisivel('lcOv')") > fechar.indexOf("camadaVisivel('modalOverlay')") && fechar.indexOf("clicar('#lcFechar')") > fechar.indexOf("camadaVisivel('lcOv')"), 'o voltar fecha a janela pelo botao dela, logo abaixo do modal de confirmacao');
-  assert.ok(fechar.indexOf("camadaVisivel('lcOv')") < fechar.indexOf('if(pv)'), 'a janela fecha antes da tela cheia que ela cobre');
+  assert.ok(fechar.indexOf("camadaVisivel('lcOv')") < fechar.indexOf('Repetir.estado()'), 'a janela fecha antes da tela cheia que ela cobre');
 
   // o sino do app usa o componente; a janela de acoes e a linha da fatura tambem; e trocar os canais redesenha as listas ja carregadas
   const chipApp = corpo('chipAviso');

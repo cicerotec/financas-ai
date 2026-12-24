@@ -11,7 +11,7 @@ let falhas = 0;
 const teste = (nome, fn) => { try { fn(); console.log('ok   ' + nome); } catch (e) { falhas++; console.error('FALHOU: ' + nome + '\n  ' + e.message); } };
 
 const els = { fPagaCartao: { value: '' }, fPagaMes: { value: '' }, fPagaValor: { textContent: '' } };
-const ctx = { pv: null, esc: (t) => String(t), tcCabeca: (t) => '[' + t + ']', tcOpcao: (p, a, r, m) => `(${r}${m ? '*' : ''})`, document: { getElementById: (i) => els[i] } };
+const ctx = { pv: null, Repetir: { estado: () => ctx.pv }, esc: (t) => String(t), tcCabeca: (t) => '[' + t + ']', tcOpcao: (p, a, r, m) => `(${r}${m ? '*' : ''})`, document: { getElementById: (i) => els[i] } };
 vm.createContext(ctx);
 vm.runInContext(['fraseFatura', 'atualizarLinhaFatura', 'pvTelaPaga', 'pvGuardarPaga'].map(funcao).join('\n'), ctx);
 
@@ -42,8 +42,9 @@ teste('ao voltar, a escolha vai para os campos e a linha; sem cartao o mes e lim
   assert.strictEqual(els.fPagaMes.value, ''); assert.strictEqual(els.fPagaValor.textContent, 'Nenhuma');
 });
 teste('o voltar guarda a escolha e a tela nao tem rodape de criar', () => {
-  assert.ok(app.includes('if(pv.paga){ pvGuardarPaga(); return fecharPrever(); }'));
-  assert.ok(app.includes("pv.tela==='main' && !pv.paga ? pvBarra()"));
+  const rep = fs.readFileSync(path.join(__dirname, 'js', 'repetir.js'), 'utf8');
+  assert.ok(app.includes('voltar:()=>{ pvGuardarPaga(); Repetir.fechar(); }'), 'a escolha vale ao voltar');
+  assert.ok(rep.includes('if(pv.externo) return pv.externo.voltar();') && /externo:\{tela:\(\)=> pv\.externo\.tela\(\), barra:\(\)=> ''\}/.test(rep), 'a casca nao tem rodape para a tela externa');
   assert.ok(app.includes("else if(!pv.ym) pv.ym = document.getElementById('fData').value.slice(0,7)"), 'o mes vem preenchido ao escolher o cartao');
 });
 process.exit(falhas ? 1 : 0);

@@ -5,7 +5,7 @@ const vm = require('vm');
 const assert = require('assert');
 const Recorrencia = require('./recorrencia.js');
 
-const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8');
+const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'js', 'repetir.js'), 'utf8'); // app.js e o componente web/js/repetir.js
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 const funcao = (nome, assinc) => {
   const ini = (assinc ? 'async ' : '') + 'function ' + nome + '(';
@@ -42,11 +42,14 @@ function novoCtx(campos) {
     IC_PILHA: '<pilha>', IC_REC: '<rec>', SVG_REP: () => '', toast: () => {}
   };
   vm.createContext(ctx);
+  ctx.A = ctx; // o componente le o app por A.xxx: no teste o proprio contexto faz o papel do app
   ctx.els = els; ctx.el = el;
   return ctx;
 }
 const carregar = (ctx, ...nomes) => vm.runInContext(nomes.map((n) => funcao(n)).join('\n') + '\n' + constante('novoFormRep'), ctx);
-const estado = (modo, extra) => ({ repetir: true, origem: 'form', posicoes: ['vezes', 'rec'], base: {}, ctx: {}, tela: 'main', sheet: null, erro: '', modo, qtd: 3, meses: 1, aviso: { on: false, dias: [1, 0], insistir: true }, ...extra });
+// a foto do lancamento que o app entrega ao componente (fotoDoLancamentoForm): a data vem de `dias` a partir de hoje
+const formDe = (dias) => ({ descricao: 'Fone', valor: 50, forma: 'PAGO', data: new Date(dataForm(dias)).toISOString(), dataFutura: dias > 0 });
+const estado = (modo, extra) => ({ repetir: true, origem: 'form', posicoes: ['vezes', 'rec'], base: {}, ctx: {}, tela: 'main', sheet: null, erro: '', modo, qtd: 3, meses: 1, aviso: { on: false, dias: [1, 0], insistir: true }, form: formDe(3), ...extra });
 
 (async () => {
   // RL-F1: a tela so tem N vezes e Recorrente; a linha Avisar vale em qualquer data
@@ -54,7 +57,7 @@ const estado = (modo, extra) => ({ repetir: true, origem: 'form', posicoes: ['ve
     for (const dias of [3, 0, -1]) {
       const c = novoCtx({ fData: dataForm(dias), fDesc: 'Fone', fStatus: 'PAGO' });
       carregar(c, 'dataFuturaForm', 'pvCalcular', 'pvCalcularLancar', 'pvTelaRepetirUnica', 'formDataLancar');
-      c.pv = estado('vezes');
+      c.pv = estado('vezes', { form: formDe(dias) });
       const t = vm.runInContext('pvTelaRepetirUnica()', c);
       assert.ok(t.includes('<Avisar:Desligado>') && !t.includes('tc-li desl'), 'dias=' + dias + ' ' + t);
       assert.ok(!t.includes('Só este') && t.includes('data-m="vezes"') && t.includes('data-m="rec"'), t);
@@ -65,12 +68,12 @@ const estado = (modo, extra) => ({ repetir: true, origem: 'form', posicoes: ['ve
   await teste('N vezes e Recorrente de hoje: Avisar ativa e a nota conta as copias avisadas (T11)', () => {
     const c = novoCtx({ fData: dataForm(0), fDesc: 'Fone', fStatus: 'PAGO' });
     carregar(c, 'dataFuturaForm', 'pvCalcular', 'pvCalcularLancar', 'pvTelaRepetirUnica', 'formDataLancar');
-    c.pv = estado('vezes', { aviso: { on: true, dias: [1, 0], insistir: true } });
+    c.pv = estado('vezes', { form: formDe(0), aviso: { on: true, dias: [1, 0], insistir: true } });
     let t = vm.runInContext('pvTelaRepetirUnica()', c);
     assert.ok(t.includes('<Avisar:') && !t.includes('tc-li desl'), t);
     assert.ok(t.includes('Aviso: 3 de 3 cópias têm data futura e serão avisadas') && !t.includes('este lançamento também'), t);
     assert.ok(t.includes('Total <b>R$ 150.00</b>'), 'o total e o valor vezes N (T6): ' + t);
-    c.pv = estado('rec', { aviso: { on: true, dias: [1, 0], insistir: true } });
+    c.pv = estado('rec', { form: formDe(0), aviso: { on: true, dias: [1, 0], insistir: true } });
     t = vm.runInContext('pvTelaRepetirUnica()', c);
     assert.ok(t.includes('<Avisar:') && t.includes('a primeira cópia será avisada') && t.includes('Sem data final'), t);
   });
@@ -92,19 +95,21 @@ const estado = (modo, extra) => ({ repetir: true, origem: 'form', posicoes: ['ve
   // RL-F4: Concluir guarda, a seta descarta, Limpar volta ao padrao (T9)
   await teste('Concluir guarda em formRep; a seta descarta; o padrao abre com o aviso desligado (T3, T9)', () => {
     const c = novoCtx({ fData: dataForm(3), fDesc: 'Fone', fStatus: 'PAGO' });
-    carregar(c, 'pvCalcularLancar', 'pvConcluirLancar', 'pvVoltar', 'formDataLancar');
+    carregar(c, 'copia', 'pvCalcularLancar', 'pvConcluirLancar', 'pvVoltar');
     igual(vm.runInContext('novoFormRep()', c), { modo: 'uma', qtd: 3, meses: 1, aviso: { on: false, dias: [1, 0], insistir: true } });
     vm.runInContext('formRep = novoFormRep()', c);
-    c.pv = estado('vezes', { qtd: 5, meses: 3, aviso: { on: true, dias: [30, 1], insistir: false } });
+    const guarda = (r) => { vm.runInContext('formRep = ' + JSON.stringify(r), c); c.linhaAtualizada = true; };
+    const abrir = (extra) => { c.pv = estado('vezes', { aoConcluir: guarda, aoNaoRepetir: () => {}, ...extra }); };
+    abrir({ qtd: 5, meses: 3, aviso: { on: true, dias: [30, 1], insistir: false } });
     vm.runInContext('pvVoltar()', c); // seta: descarta
     assert.strictEqual(c.pv, null);
     igual(vm.runInContext('formRep', c), { modo: 'uma', qtd: 3, meses: 1, aviso: { on: false, dias: [1, 0], insistir: true } });
-    c.pv = estado('vezes', { qtd: 5, meses: 3, aviso: { on: true, dias: [30, 1], insistir: false } });
+    abrir({ qtd: 5, meses: 3, aviso: { on: true, dias: [30, 1], insistir: false } });
     vm.runInContext('pvConcluirLancar()', c);
     assert.strictEqual(c.pv, null);
     assert.ok(c.linhaAtualizada);
     igual(vm.runInContext('formRep', c), { modo: 'vezes', qtd: 5, meses: 3, aviso: { on: true, dias: [30, 1], insistir: false } });
-    c.pv = estado('vezes', { qtd: 0, meses: 1 }); // quantidade invalida: nao guarda e mostra o erro na propria tela
+    abrir({ qtd: 0, meses: 1 }); // quantidade invalida: nao guarda e mostra o erro na propria tela
     vm.runInContext('pvConcluirLancar()', c);
     assert.ok(c.pv && c.pv.erro, 'deveria mostrar o erro');
     assert.strictEqual(vm.runInContext('formRep.qtd', c), 5);
@@ -166,8 +171,8 @@ const estado = (modo, extra) => ({ repetir: true, origem: 'form', posicoes: ['ve
 
   // RL-F8: a tela, a subtela e as rodas contam como camadas do botao voltar
   await teste('camadas do botao voltar: o pv conta tela, subtela e rodas (T12)', () => {
-    assert.ok(app.includes("if(pv) n += 1 + (pv.tela !== 'main' ? 1 : 0) + (pv.sheet ? 1 : 0);"));
-    assert.ok(app.includes('if(pv){ pvVoltar(); return; }'));
+    assert.ok(app.includes("return pv ? 1 + (pv.tela !== 'main' ? 1 : 0) + (pv.sheet ? 1 : 0) : 0;") && app.includes('n += Repetir.camadas();'));
+    assert.ok(app.includes('if(Repetir.estado()){ Repetir.voltar(); return; }'));
   });
 
   // RL-F9: o codigo antigo do lancamento novo saiu; a edicao ainda tem a caixa Avisar
@@ -181,16 +186,17 @@ const estado = (modo, extra) => ({ repetir: true, origem: 'form', posicoes: ['ve
 
   await teste('Não repetir volta ao padrao e a tela nao oferece Só este (T3, T9)', () => {
     assert.ok(!funcao('pvTelaRepetirUnica').includes('Só este'));
-    assert.ok(app.includes('data-a="naoRepetir"') && app.includes("if(a==='naoRepetir'){ resetarFormRep(); return fecharPrever(); }"));
+    assert.ok(app.includes('data-a="naoRepetir"') && app.includes("if(a==='naoRepetir'){ const volta = pv.aoNaoRepetir; fecharPrever(); return volta(); }"));
   });
 
   // lancamento sem repeticao: a linha Avisar de Mais abre a mesma tela Avisar (prazo de 30 dias) e o que se escolhe vale ao voltar
   await teste('Avisar de Mais (sem repeticao): tela Avisar com vencimento proprio e o aviso vale ao voltar', () => {
     const c = novoCtx({ fData: dataForm(5), fDesc: 'Fone', fStatus: 'PAGO' });
-    carregar(c, 'dataFuturaForm', 'pvCalcular', 'pvCalcularLancar', 'pvTelaAvisar', 'formDataLancar', 'pvVoltar', 'preencherAvisoNoFormulario', 'lerAvisoDoFormulario', 'avisoFormVisivel');
+    carregar(c, 'copia', 'dataFuturaForm', 'pvCalcular', 'pvCalcularLancar', 'pvTelaAvisar', 'formDataLancar', 'pvVoltar', 'preencherAvisoNoFormulario', 'lerAvisoDoFormulario', 'avisoFormVisivel');
     c.atualizarAviso = () => {}; c.formRep = { modo: 'uma' };
     vm.runInContext(constante('novoAvisoForm') + 'let formAviso = novoAvisoForm();', c);
-    c.pv = estado('uma', { soAviso: true, tela: 'avi', aviso: { on: true, dias: [30, 1], insistir: false } });
+    // o componente devolve o aviso por aoConcluir; o app (aqui, o teste) o guarda em formAviso
+    c.pv = estado('uma', { form: formDe(5), soAviso: true, tela: 'avi', aviso: { on: true, dias: [30, 1], insistir: false }, aoConcluir: (a) => vm.runInContext('formAviso = ' + JSON.stringify(a), c) });
     const t = vm.runInContext('pvTelaAvisar()', c);
     assert.ok(t.includes('Para um vencimento em') && !t.includes('Vale para a primeira cópia'), t);
     vm.runInContext('pvVoltar()', c);

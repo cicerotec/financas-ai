@@ -4,7 +4,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8');
+const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'js', 'repetir.js'), 'utf8'); // app.js e o componente web/js/repetir.js
 const css = fs.readFileSync(path.join(__dirname, 'css', 'app.css'), 'utf8');
 
 function funcao(nome) {
@@ -149,7 +149,7 @@ async function comMarcas() {
   assert.ok(/btnAtualizarCartao'\)\.addEventListener\('click', \(\)=>\{ apagarMarcas\(\); carregarCartoes\(true\); \}\)/.test(app), 'Atualizar apaga');
   assert.ok(/e\.target\.matches\('\.fx-rec\[role="checkbox"\]'\)\)\{ e\.preventDefault\(\); e\.target\.click\(\); \}/.test(app), 'Enter e Espaco marcam');
   for (const comando of ['cartaoDesconferir(meio, ym)', 'cartaoDiferenca(meio, ym)', 'cartaoAdicionar(banco, dia)', 'cartaoConfig(meio, {aviso: aviso || null})']) {
-    const i = app.indexOf('await db.' + comando);
+    const i = app.indexOf('db.' + comando);
     assert.ok(i >= 0 && app.slice(i, i + 200).includes('apagarMarcas()'), 'apaga depois de ' + comando);
   }
   // nada e gravado: o marcador nao toca no aparelho nem no servidor

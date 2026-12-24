@@ -7,7 +7,7 @@ const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
 
-const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8');
+const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'js', 'repetir.js'), 'utf8'); // app.js e o componente web/js/repetir.js
 const funcao = (nome) => {
   const i = app.indexOf('function ' + nome + '(');
   assert.ok(i >= 0, nome + ' nao existe');
