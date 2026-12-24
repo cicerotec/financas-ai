@@ -70,8 +70,9 @@ e para ajustes em telas que já existem.
   demos de `.ai/demos/` antes de desenhar ou alterar qualquer tela. Em resumo:
   - **Celular:** uma linha-resumo que abre tela cheia; lista que acumula com check redondo (ou escolha única);
     interruptor no topo; "Outro..." com rodas de número e unidade numa janela de baixo, com resumo ao vivo e erro na
-    própria janela; contador de limite visível; um evento por linha, com as ações numa janela de baixo; resumo com dois
-    blocos e uma faixa de atraso (só quando há atraso), valores que nunca quebram; saldo do mês à direita do título
+    própria janela; contador de limite visível; um evento por linha, com as ações numa janela de baixo; busca do
+    componente `web/busca.js` no Histórico e em Futuros (demo `demo-futuros-v6-busca`); em Futuros o total dos
+    atrasados fica na linha do título "Atrasados"; valores que nunca quebram; saldo do mês à direita do título
     de cada mês (só o valor, com sinal e cor); total da lista no Histórico à direita do contador (soma de renda
     menos gasto do que está exibido; **retirado até o item 42**); linhas de pelo menos 56 px; excluir e salvar uma edição pedem confirmação e
     depois mostram um aviso de 6 s com Desfazer (padrão 11b, provisório até o histórico de versões).
