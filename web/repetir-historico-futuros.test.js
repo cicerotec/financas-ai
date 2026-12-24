@@ -5,7 +5,7 @@ const vm = require('vm');
 const assert = require('assert');
 const Recorrencia = require('./recorrencia.js');
 
-const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8');
+const app = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'js', 'repetir.js'), 'utf8'); // app.js e o componente web/js/repetir.js
 const funcao = (nome, assinc) => {
   const i = app.indexOf((assinc ? 'async ' : '') + 'function ' + nome + '(');
   assert.ok(i >= 0, nome + ' nao existe');
@@ -26,6 +26,7 @@ function novoCtx() {
     chavesExistentes: () => new Set(), IC_PILHA: '<pilha>', IC_REC: '<rec>'
   };
   vm.createContext(ctx);
+  ctx.A = ctx; // o componente le o app por A.xxx: no teste o proprio contexto faz o papel do app
   vm.runInContext(['pvCalcular', 'pvTelaRepetirUnica'].map((n) => funcao(n)).join('\n'), ctx);
   return ctx;
 }
@@ -39,14 +40,14 @@ teste('RH-F1: so existe o botao Repetir (Estender com serie); Prever e Tornar re
   assert.ok(!/k:'prever'|k:'tornarRec'/.test(a), a);
   for (const n of ['abrirPrever', 'preverLancamento', 'abrirRecorrencia', 'novoPvRec', 'pvTelaRecorrente', 'pvTelaRepetirRec', 'pvBaseRec', 'pvTelaLancar'])
     assert.ok(!app.includes('function ' + n + '(') && !app.includes('async function ' + n + '('), n + ' deveria ter saido');
-  assert.ok(app.includes("if(acao==='repetir') abrirRepetirLancamento(id);"));
+  assert.ok(app.includes("if(acao==='repetir') Repetir.abrirLancamento(id);"));
 });
 teste('RH-F2: Repetir e Estender ocupam o lugar 4 e Parar recorrencia o 5', () => {
   assert.ok(/LUGAR_ACAO = \{[^}]*repetir:4[^}]*pararRec:5/.test(app));
 });
 teste('RH-F3: lancamento comum tem N vezes e Recorrente; com serie, recorrente ou sem permissao so N vezes', () => {
   const f = funcao('abrirRepetirLancamento', true);
-  assert.ok(f.includes("!l.serie && !l.recorrente && podeMexer(l) ? ['vezes','rec'] : ['vezes']"), f);
+  assert.ok(f.includes("!l.serie && !l.recorrente && A.podeMexer(l) ? ['vezes','rec'] : ['vezes']"), f);
   const c = novoCtx();
   c.pv = estado('vezes');
   assert.ok(vm.runInContext('pvTelaRepetirUnica()', c).includes('data-m="rec"'));
