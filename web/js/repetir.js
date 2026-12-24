@@ -30,6 +30,20 @@ function abrirRepetirLancar({repeticao, lancamento, aoConcluir, aoNaoRepetir}){
     form:lancamento, repeticaoGuardada:repeticao.modo !== 'uma', aoConcluir, aoNaoRepetir};
   montarTc('Repetir');
 }
+// Parar recorrencia (so na ponta da recorrencia, `recorrenciaDe`): nao tem tela, so a pergunta. Cria nada; as copias ja feitas ficam em Futuros.
+async function pararRecorrencia(id){
+  const l = A.acharLancamento(id), r = l && A.recorrenciaDe(l);
+  if(!r || !A.db) return;
+  if(!(await A.confirmarModal(`Parar a recorrência de "${l.descricao}" (${Recorrencia.rotuloIntervalo(r.intervalo)})? Nenhuma cópia nova será criada. As cópias que já estão em Futuros continuam lá; exclua uma a uma se não as quiser.`, 'Parar recorrência'))) return;
+  try{
+    await A.db.pararRecorrencia(r.id);
+    A.toast('✓ Recorrência parada. As cópias já criadas continuam em Futuros.');
+    A.carregarRecorrencias();
+  }catch(err){
+    console.error(err);
+    A.toast(A.msgErro(err, 'Não foi possível parar a recorrência. Tente de novo.'), true);
+  }
+}
 function pvPreviaRec(){
   const d = Recorrencia.proximaCopiaRecorrente(new Date(pv.base.dataEvento), pv.meses, new Date());
   return d ? pvData(d) : '';
@@ -504,6 +518,7 @@ const Repetir = {
   configurar(deps){ A = deps; },
   abrirForm: abrirRepetirLancar,          // linha Repetir de Mais, no Lancar (guarda em formRep ao Concluir)
   abrirAviso: abrirAvisoForm,             // linha Avisar de Mais, no Lancar (lancamento sem repeticao e edicao)
+  parar: pararRecorrencia,                // botao Parar recorrencia do Historico e de Futuros
   abrirLancamento: abrirRepetirLancamento,// botao Repetir / Estender serie do Historico e de Futuros
   abrirLote: abrirLote,                   // Tornar previstos (Historico, selecao em lote)
   abrirAvisoFatura: abrirAvisoFatura,     // aviso da fatura (Futuros)
