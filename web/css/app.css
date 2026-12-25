@@ -1052,7 +1052,19 @@ svg.gx-chart{display:block;width:100%;max-width:440px;margin:0 auto;height:auto;
 /* busca unica: filtra e cria */
 .tg-busca{position:relative;}
 .tg-busca svg{position:absolute;left:12px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--muted);pointer-events:none;}
-.tg-busca input{min-height:48px;padding-left:38px;border-radius:12px;font-size:15px;}
+.tg-busca input{min-height:48px;padding-left:38px;padding-right:92px;border-radius:12px;font-size:15px;}
+/* "Criar" mora dentro do campo, a direita (demo-lancar-v13-criar-tag); borda verde quando o texto e uma tag nova */
+.tg-novo{position:absolute;right:2px;top:50%;transform:translateY(-50%);height:44px;min-width:84px;padding:0 10px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer;}
+.tg-novo.pronto{border:2px solid var(--accent);color:var(--accent);}
+.tg-aviso{flex:none;margin:6px 2px 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere;}
+.tg-aviso:empty{display:none;}
+.tg-conf{flex:none;margin-top:8px;padding:12px;border-radius:12px;background:var(--accent-bg);font-size:14px;overflow-wrap:anywhere;}
+.tg-conf[hidden]{display:none;}
+.tg-conf p{margin:0 0 10px;}
+.tg-conf div{display:flex;flex-wrap:wrap;gap:8px;}
+.tg-conf button{flex:1 1 130px;min-height:48px;padding:6px 12px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;font-weight:600;cursor:pointer;}
+.tg-conf button.pri{background:var(--accent);color:var(--accent-ink);border-color:transparent;}
+.tg-novo:focus-visible,.tg-conf button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .tg-dica{font-size:12px;color:var(--faint);margin:4px 2px 6px;}
 
 .tg-sec{display:flex;align-items:baseline;gap:8px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:12px 2px 6px;}
@@ -1079,11 +1091,9 @@ svg.gx-chart{display:block;width:100%;max-width:440px;margin:0 auto;height:auto;
 .tg-mais:hover{background:var(--accent-bg);}
 .tg-mais[hidden]{display:none;}
 .tg-vazio{font-size:13px;color:var(--muted);margin:6px 2px;}
-.tg-criar{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:6px 0 8px;padding:0 14px;border:1px dashed var(--accent);border-radius:12px;background:transparent;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-align:left;}
-.tg-criar:hover{background:var(--accent-bg);}
 .tg-salvar{display:block;margin:2px 0 8px;min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--accent);font:inherit;font-size:13.5px;cursor:pointer;text-align:left;}
 .tg-salvar[hidden]{display:none;}
-.tg-ch:focus-visible,.tg-cb:focus-visible,.tg-x:focus-visible,.tg-criar:focus-visible,.tg-link:focus-visible,.tg-mais:focus-visible,.tg-salvar:focus-visible,.tg-ord select:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.tg-ch:focus-visible,.tg-cb:focus-visible,.tg-x:focus-visible,.tg-link:focus-visible,.tg-mais:focus-visible,.tg-salvar:focus-visible,.tg-ord select:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 
 
 .tg-topo,.tg-busca,.tg-abas,.tags-ok{flex:none;}
@@ -1097,8 +1107,6 @@ svg.gx-chart{display:block;width:100%;max-width:440px;margin:0 auto;height:auto;
 .tg-abas .n:empty{display:none;}
 .tg-abas button.achou .n{background:var(--accent);color:var(--accent-ink);font-weight:700;}
 .tg-abas button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
-/* "Criar" e um botao pequeno, o primeiro da fila de resultados */
-.tg-criar{display:inline-flex;width:auto;min-height:44px;margin:0;padding:0 14px;border-radius:999px;}
 /* teclado aberto (campo com foco): janela mais alta */
 @media (max-width:899px){
   .tags-card.aberto.buscando{max-height:96vh;}
