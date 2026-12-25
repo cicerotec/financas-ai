@@ -33,10 +33,10 @@ nav button.active{background:var(--accent);color:var(--accent-ink);border-color:
 /* Menu do app (padrao: .ai/padrao-de-telas.md, demo-menu-v4-icones). Celular e janela < 1160 px: quatro icones (o primeiro
    e variavel, js/icones.js), olho e menu ⋮, sem o nome da tela. Janela larga: o h1 e as abas em botoes de sempre. */
 header h1,header nav{display:none;}
-/* a primeira coluna e fixa e larga o bastante para "Configurações": trocar de tela nao mexe os outros icones */
-.mn-bar{display:grid;grid-template-columns:74px repeat(3,minmax(0,1fr)) 44px 44px;align-items:center;min-height:68px;}
+/* a primeira coluna e fixa e larga o bastante para "H. Versões": trocar de tela nao mexe os outros icones */
+.mn-bar{display:grid;grid-template-columns:66px repeat(3,minmax(0,1fr)) 44px 44px;align-items:center;min-height:56px;}
 .mn-ats{display:contents;}
-.mn-at{min-width:0;height:62px;border:0;border-radius:14px;background:transparent;color:var(--text);cursor:pointer;padding:6px 0 0;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;}
+.mn-at{min-width:0;height:52px;border:0;border-radius:14px;background:transparent;color:var(--text);cursor:pointer;padding:6px 0 0;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;}
 .mn-at svg{width:24px;height:24px;flex:none;}
 .mn-at-lb{font-size:11px;line-height:1.15;text-align:center;white-space:nowrap;color:var(--muted);}
 .mn-at[aria-current="page"]{background:var(--accent-bg);}

@@ -14,8 +14,8 @@ const Icones = (function(){
     configuracoes: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/><circle cx="12" cy="12" r="7"/>',
     sair: '<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M16 8l4 4-4 4M20 12H9"/>'
   };
-  // nomes que vao em duas linhas no topo; os demais ocupam uma
-  const DUAS_LINHAS = { cartao: ['Cartão', 'de crédito'], versoes: ['Histórico', 'de versões'] };
+  // no topo do celular estes nomes vao abreviados, para todos caberem em uma linha; o menu e as abas tem o nome inteiro
+  const CURTOS = { cartao: 'C. Crédito', versoes: 'H. Versões', configuracoes: 'Config.' };
   const FIXOS = ['lancar', 'historico', 'saldos'];
   const PADRAO = 'futuros';
   const CHAVE = 'financas.atalho';
@@ -42,7 +42,7 @@ const Icones = (function(){
   return {
     FIXOS, lembrar, atalhos,
     desenho: t => svg(DESENHO[t]),
-    linhas: (t, nome) => DUAS_LINHAS[t] || [nome]
+    rotulo: (t, nome) => CURTOS[t] || nome
   };
 })();
 if(typeof module !== 'undefined') module.exports = Icones;
