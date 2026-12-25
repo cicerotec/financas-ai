@@ -191,6 +191,7 @@ let filaCombos = Promise.resolve();
 let combosVisiveis = [];
 let combosSugeridos = [], combosGeradoEm = '', rotinaCombosAtiva = false; // do servidor (item 57)
 let tagBusca = '';
+let tagAviso = '', tagPergunta = null; // resposta do botão Criar: frase e pergunta de tag parecida (somem ao digitar)
 let tagsTodasAbertas = false;
 let tagsAba = 'tags', tagsLimite = 30, tagsLimiteCb = 5, tagsOrdem = 'az';
 // Periodo, busca e filtros do Historico (web/busca.js): o componente guarda as escolhas; o que e dado continua aqui.
@@ -1030,6 +1031,17 @@ function salvarCombos(){
 // do cartão em chips (até 3 linhas). A janela é de baixo no celular e a coluna da direita no computador.
 const TG_TOPO = 8, TG_LINHAS = 3;
 function limpaTagBusca(s){ return String(s||'').trim().replace(/^#/,''); }
+// Tag parecida com o texto digitado (normalizado): começa igual (a mais curta) ou difere por uma letra.
+function tagParecida(q, todas){
+  const umaLetra = (a,b)=>{
+    if(Math.abs(a.length-b.length) > 1) return false;
+    let i = 0; while(i < a.length && a[i] === b[i]) i++;
+    const d = a.length - b.length;
+    return a.slice(i + (d>=0?1:0)) === b.slice(i + (d<=0?1:0));
+  };
+  return todas.filter(t=>{ const n = normTxt(t); return n.startsWith(q) || umaLetra(n,q); })
+    .sort((a,b)=>a.length-b.length || a.localeCompare(b))[0];
+}
 function tagsUniverso(){ return [...new Set([...tagsUsadas, ...tagsSelecionadas])]; }
 function destacaTag(txt, q){
   const i = q ? normTxt(txt).indexOf(q) : -1;
@@ -1093,15 +1105,25 @@ function renderTagPicker(){
   $('tgAbaTags').classList.toggle('achou', !!q && achouTags.length>0 && ef!=='tags');
   $('tgTagsSec').hidden = ef !== 'tags';
   $('tgCombosSec').hidden = ef !== 'combos';
-  // Tags: sem busca, as marcadas e as 8 criadas mais recentemente; com busca, as achadas e "Criar" como primeiro botão
+  // Tags: sem busca, as marcadas e as 8 criadas mais recentemente; com busca, só as achadas (quem cria é o botão do campo)
   if(!q){
     const rec = [...tagsUsadas].reverse().filter(t=>!tagsSelecionadas.has(t)).slice(0, TG_TOPO);
     $('tagPicker').innerHTML = [...marcadas, ...rec].map(t=>chipBusca(t,'')).join('');
   } else {
-    const exata = todas.some(t=>normTxt(t) === q), mostra = achouTags.slice(0, 40);
-    $('tagPicker').innerHTML = (exata ? '' : `<button type="button" class="tg-criar" id="tgCriar" data-nova="${esc(bruto)}"><span aria-hidden="true">＋</span> Criar “${esc(bruto)}”</button>`)
-      + mostra.map((t,i)=>chipBusca(t, q, i===0 ? ' tg-primeiro' : '')).join('')
+    const mostra = achouTags.slice(0, 40);
+    $('tagPicker').innerHTML = mostra.map((t,i)=>chipBusca(t, q, i===0 ? ' tg-primeiro' : '')).join('')
       + (achouTags.length > mostra.length ? '<p class="tg-vazio">Mostrando 40. Digite mais para refinar.</p>' : '');
+  }
+  // botão Criar do campo, a frase dele e a pergunta de tag parecida
+  const nova = !!q && !todas.some(t=>normTxt(t) === q);
+  $('tgNovo').classList.toggle('pronto', nova);
+  $('tgNovo').setAttribute('aria-label', nova ? 'Criar a tag ' + bruto : 'Criar tag');
+  $('tgAviso').textContent = tagAviso || (nova && !achouTags.length ? `Nenhuma tag com “${bruto}”. Toque em Criar para criar.` : '');
+  $('tgConf').hidden = !tagPergunta;
+  if(tagPergunta){
+    $('tgConfT').innerHTML = `Já existe a tag <b>${esc(tagPergunta.parecida)}</b>. Qual você quer?`;
+    $('tgUsar').textContent = 'Usar ' + tagPergunta.parecida;
+    $('tgMesmo').textContent = 'Criar ' + tagPergunta.nova;
   }
   // Combos
   const lim = q ? 99 : tagsLimiteCb, mc = lc.slice(0, lim), mais = $('tgCbMais');
@@ -1137,13 +1159,28 @@ function renderTagPicker(){
 }
 // Enter e criar tag limpam o campo; tocar num resultado não, para marcar várias tags da mesma busca (o X do campo limpa).
 function limparBuscaTags(){
+  tagAviso = ''; tagPergunta = null;
   if(!tagBusca) return;
   tagBusca = ''; document.getElementById('tagBusca').value = '';
   tagsLimiteCb = 5;
 }
 function criarTagLancar(v){
   tagsSelecionadas.add(v); garantirTags([v]);
-  limparBuscaTags(); renderTagPicker();
+  limparBuscaTags(); tagAviso = `✓ Tag “${v}” criada e marcada.`; renderTagPicker();
+}
+// Botão Criar do campo: sem texto ou com tag que já existe, explica; com tag parecida, pergunta antes de criar.
+function tocarCriarTag(){
+  const bruto = limpaTagBusca(tagBusca), q = normTxt(bruto);
+  const todas = tagsUniverso(), exata = todas.find(t=>normTxt(t) === q);
+  tagPergunta = null;
+  if(!q) tagAviso = 'Digite o nome da tag nova e toque em Criar.';
+  else if(exata) tagAviso = `“${exata}” já existe: toque nela para marcar.`;
+  else{
+    const parecida = tagParecida(q, todas);
+    if(!parecida){ criarTagLancar(bruto); return; }
+    tagAviso = ''; tagPergunta = {parecida, nova:bruto};
+  }
+  renderTagPicker();
 }
 function dataBr(iso){ const p = String(iso||'').split('-'); return p.length === 3 ? p[2]+'/'+p[1]+'/'+p[0] : ''; }
 function renderCombosLista(){
@@ -1391,10 +1428,10 @@ function setupHandlers(){
     if((e.key==='Enter' || e.key===' ') && e.target.matches('.fx-rec[role="checkbox"]')){ e.preventDefault(); e.target.click(); }
   });
   document.getElementById('btnAddCartao').addEventListener('click', adicionarCartaoUI);
-  document.getElementById('tagBusca').addEventListener('input', e=>{ tagBusca = e.target.value; tagsAba = 'tags'; renderTagPicker(); });
+  document.getElementById('tagBusca').addEventListener('input', e=>{ tagBusca = e.target.value; tagAviso = ''; tagPergunta = null; tagsAba = 'tags'; renderTagPicker(); });
   const cardTags = document.getElementById('tagsCard'), campoBusca = document.getElementById('tagBusca');
   // tocar num resultado não tira o foco do campo: o teclado continua aberto para marcar várias tags
-  cardTags.addEventListener('mousedown', e=>{ if(e.target.closest('.tg-ch,.tg-cb,.tg-criar,.tg-abas button,.tg-mais,.tg-salvar,.tg-pronto')) e.preventDefault(); });
+  cardTags.addEventListener('mousedown', e=>{ if(e.target.closest('.tg-ch,.tg-cb,.tg-novo,.tg-conf button,.tg-abas button,.tg-mais,.tg-salvar,.tg-pronto')) e.preventDefault(); });
   cardTags.addEventListener('click', e=>{
     const b = e.target.closest('button'); if(!b) return;
     if(b.dataset.combo !== undefined){
@@ -1411,7 +1448,12 @@ function setupHandlers(){
     }
     if(b.id === 'tgAbaTags'){ tagsAba = 'tags'; renderTagPicker(); return; }
     if(b.id === 'tgAbaCombos'){ tagsAba = 'combos'; renderTagPicker(); return; }
-    if(b.id === 'tgCriar'){ criarTagLancar(b.dataset.nova); campoBusca.focus(); return; }
+    if(b.id === 'tgNovo'){ tocarCriarTag(); campoBusca.focus(); return; }
+    if(b.id === 'tgMesmo'){ if(tagPergunta) criarTagLancar(tagPergunta.nova); campoBusca.focus(); return; }
+    if(b.id === 'tgUsar'){
+      if(tagPergunta){ tagsSelecionadas.add(tagPergunta.parecida); limparBuscaTags(); renderTagPicker(); }
+      campoBusca.focus(); return;
+    }
     if(b.id === 'tgMais'){ tagsLimite += 30; renderTagPicker(); return; }
     if(b.id === 'tgCbMais'){ tagsLimiteCb += 5; renderTagPicker(); return; }
     if(b.id === 'tgTodasBtn'){ tagsTodasAbertas = !tagsTodasAbertas; renderTagPicker(); return; }
@@ -1426,7 +1468,7 @@ function setupHandlers(){
   campoBusca.addEventListener('blur', ()=>{ cardTags.classList.remove('buscando'); ajustarJanelaTags(); });
   if(window.visualViewport){ visualViewport.addEventListener('resize', ajustarJanelaTags); visualViewport.addEventListener('scroll', ajustarJanelaTags); }
   campoBusca.addEventListener('keydown', e=>{
-    if(e.key === 'Escape' && campoBusca.value){ e.preventDefault(); e.stopPropagation(); tagBusca = ''; campoBusca.value = ''; renderTagPicker(); return; }
+    if(e.key === 'Escape' && campoBusca.value){ e.preventDefault(); e.stopPropagation(); limparBuscaTags(); renderTagPicker(); return; }
     if(e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
     e.preventDefault();
     const bruto = limpaTagBusca(campoBusca.value), q = normTxt(bruto);
@@ -1683,6 +1725,7 @@ function limparFormulario(){
   document.getElementById('fData').value = nowLocalInput();
   tagsSelecionadas = new Set();
   tagBusca = ''; document.getElementById('tagBusca').value = '';
+  tagAviso = ''; tagPergunta = null;
   document.getElementById('fFatura').value = String(ajustePadrao(document.getElementById('fStatus').value));
   document.getElementById('fEstimado').checked = false;
   preencherAvisoNoFormulario(null);
