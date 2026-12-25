@@ -44,4 +44,8 @@ for(const t of ['variável', '', '  ']){
   assert.strictEqual(r.pergunta, null);
   assert.ok(r.aviso, 'tem frase');
 }
+// o Enter passa pelo mesmo caminho do botão: não cria direto
+const enter = app.slice(app.indexOf("campoBusca.addEventListener('keydown'"));
+const corpoEnter = enter.slice(0, enter.indexOf('\n  });'));
+assert.ok(corpoEnter.includes('tocarCriarTag()') && !corpoEnter.includes('criarTagLancar('), 'o Enter pergunta antes de criar');
 console.log('criar-tag.test.js ok');

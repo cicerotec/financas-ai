@@ -1118,7 +1118,7 @@ function renderTagPicker(){
   const nova = !!q && !todas.some(t=>normTxt(t) === q);
   $('tgNovo').classList.toggle('pronto', nova);
   $('tgNovo').setAttribute('aria-label', nova ? 'Criar a tag ' + bruto : 'Criar tag');
-  $('tgAviso').textContent = tagAviso || (nova && !achouTags.length ? `Nenhuma tag com “${bruto}”. Toque em Criar para criar.` : '');
+  $('tgAviso').textContent = tagAviso || (nova && !achouTags.length && !tagPergunta ? `Nenhuma tag com “${bruto}”. Toque em Criar para criar.` : '');
   $('tgConf').hidden = !tagPergunta;
   if(tagPergunta){
     $('tgConfT').innerHTML = `Já existe a tag <b>${esc(tagPergunta.parecida)}</b>. Qual você quer?`;
@@ -1477,7 +1477,7 @@ function setupHandlers(){
     const primeiro = document.querySelector('#tagPicker .tg-primeiro');
     const alvo = exata || (primeiro && primeiro.dataset.tag);
     if(alvo){ tagsSelecionadas.has(alvo) ? tagsSelecionadas.delete(alvo) : tagsSelecionadas.add(alvo); limparBuscaTags(); renderTagPicker(); }
-    else criarTagLancar(bruto);
+    else tocarCriarTag(); // o Enter também pergunta antes de criar uma tag parecida
   });
 
   document.getElementById('swRotinaCombos').onchange = async (e)=>{

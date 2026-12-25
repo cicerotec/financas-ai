@@ -1667,7 +1667,7 @@ body.tg-hoje .tg-novo,body.tg-hoje .tg-aviso,body.tg-hoje .tg-conf{display:none;
     var primeiro=$('tagPicker').querySelector('.tg-primeiro');
     if(exata){alterna(exata);}
     else if(primeiro){alterna(primeiro.dataset.tag);}
-    else{todas.push(bruto);criadas.push(bruto);sel.add(bruto);}
+    else{tocaCriar();return;}
     busca.value='';pinta();
   });
 
@@ -2353,7 +2353,7 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
 <li>O botão fica sempre à vista: apagado sem texto ou com tag já existente (tocar explica o motivo), com borda verde quando o texto é novo.</li>
 <li>Com tag parecida, pergunta antes: usar a que existe ou criar a nova. Dá para desligar aqui para comparar.</li>
 <li><b>Perde:</b> sobra cerca de 90 px a menos para o texto digitado; o botão não mostra o nome que vai criar; criar uma tag parecida pede um toque a mais.</li>
-<li>Enter não muda: marca o primeiro resultado ou, sem resultado, cria.</li>
+<li>Enter marca o primeiro resultado; sem resultado, faz o mesmo que o botão Criar (pergunta se houver tag parecida).</li>
 <li>Só a janela de Tags do Lançar muda. Nada é gravado nem enviado.</li></ul></details></div>
 <script>
 (function(){
