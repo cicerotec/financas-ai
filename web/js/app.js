@@ -745,7 +745,7 @@ function desenharAtalhos(){
       const nome = nomeDaTela(t);
       b.dataset.atalho = t;
       b.setAttribute('aria-label', nome);
-      b.innerHTML = Icones.desenho(t) + `<span class="mn-at-lb">${Icones.linhas(t, nome).map(esc).join('<br>')}</span>`;
+      b.innerHTML = Icones.desenho(t) + `<span class="mn-at-lb">${esc(Icones.rotulo(t, nome))}</span>`;
     }
     if(t === atual) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
   });

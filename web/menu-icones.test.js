@@ -21,16 +21,17 @@ Icones.lembrar('configuracoes');
 assert.strictEqual(Icones.atalhos(false)[0], 'configuracoes');
 assert.strictEqual(Icones.atalhos(true)[0], 'futuros');
 
-// 3. toda tela das abas tem desenho; so Cartao de credito e Historico de versoes quebram em duas linhas
+// 3. toda tela das abas tem desenho; no topo, so tres nomes vao abreviados
 const html = ler('index.html');
 const app = ler('js/app.js');
 const abas = [...html.matchAll(/<button data-tab="([a-z]+)"[^>]*>([^<]+)<\/button>/g)];
 assert.strictEqual(abas.length, 9);
+const curtos = { cartao: 'C. Crédito', versoes: 'H. Versões', configuracoes: 'Config.' };
 for (const [, id, nome] of abas) {
   assert.ok(!/undefined/.test(Icones.desenho(id)), 'sem desenho: ' + id);
-  assert.strictEqual(Icones.linhas(id, nome).join(' '), nome, 'as linhas nao batem com o nome da aba: ' + id);
-  assert.strictEqual(Icones.linhas(id, nome).length, ['cartao', 'versoes'].includes(id) ? 2 : 1);
+  assert.strictEqual(Icones.rotulo(id, nome), curtos[id] || nome, 'rotulo do topo: ' + id);
 }
+assert.ok(/setAttribute\('aria-label', nome\)/.test(app), 'o leitor de tela continua com o nome inteiro');
 
 // 4. o topo nao tem mais o titulo nem emoji; o menu e o Sair usam os mesmos desenhos
 assert.ok(!/mnTela|mn-tela/.test(html + app), 'o nome da tela saiu do topo');
