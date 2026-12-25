@@ -259,8 +259,13 @@ func (s *Lancamentos) Versoes(ctx context.Context, sid, id, de, sub string, rest
 		if v.DeVersao > 0 {
 			deVersao = v.DeVersao
 		}
+		// a v1 preguicosa nao tem autor (porSub vazio, e assim segue): o nome mostrado e o de quem criou o lancamento
+		autor := v.PorSub
+		if v.Acao == domain.AcaoInsert && autor == "" {
+			autor = texto(v.Registro["criadoPor"])
+		}
 		saida = append(saida, domain.Doc{"versao": v.Numero, "acao": string(v.Acao), "porSub": v.PorSub,
-			"porNome": nomes.de(v.PorSub), "em": v.Em, "deVersao": deVersao, "diff": diff, "registro": v.Registro,
+			"porNome": nomes.de(autor),"em": v.Em, "deVersao": deVersao, "diff": diff, "registro": v.Registro,
 			"restauravel": bloqueio == nil, "motivo": motivo, "exigeConfirmacao": bloqueio == nil && exige != nil,
 			"confirmouMesFechado": v.ConfirmouMesFechado})
 	}
