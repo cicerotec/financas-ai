@@ -146,6 +146,7 @@ quando não há nenhuma.
 }
 ```
 
+- **Autor da "Original" (2026-12-25):** a v1 preguiçosa não tem `porSub`, e ele continua vazio na resposta (é por ele que a tela mostra "Estado antes da primeira alteração registrada."). O `porNome` dela é o apelido de quem **criou** o lançamento (`registro.criadoPor`; na importação, quem importou). Sem `criadoPor` ou sem apelido, fica vazio ("autor desconhecido"). Nada muda no que é gravado, então vale também para as versões que já existem. O `em` da v1 continua sendo o da primeira alteração. Teste F2-T26.
 - `diff` compara `registro` com o da versão anterior (a v1 tem `[]`), ignora `PK`/`SK` e lista só campos que mudaram.
 - `restauravel` e `motivo` vêm do backend (R15, R16, permissão). O front só desenha.
 

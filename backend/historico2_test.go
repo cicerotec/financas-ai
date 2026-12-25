@@ -236,6 +236,34 @@ func TestVersoesTrazODiffSoDoQueMudou(t *testing.T) {
 	}
 }
 
+// F2-T26: a v1 ("Original") nao tem autor gravado; a resposta traz o nome de quem criou o lancamento (criadoPor do
+// registro). porSub segue vazio: e por ele que a tela sabe que e o estado antes da primeira alteracao.
+func TestOriginalMostraQuemCriouOLancamento(t *testing.T) {
+	f := cenario(t)
+	f.colocar(t, doc{"PK": "USER#mem", "SK": "SPACE#s1", "role": "member", "apelido": "Ana"})
+	f.colocar(t, doc{"PK": "USER#own", "SK": "SPACE#s1", "role": "owner", "apelido": "Cicero"})
+	editarTx(t, "own", "idmembro", dataMembro, `{"descricao":"mudou"}`) // criado pela member, ainda sem versao
+	c, d := versoesApi(t, "own", "idmembro", nil)
+	esperar(t, "versoes", c, 200)
+	vs := d["versoes"].([]any)
+	v2, v1 := vs[0].(map[string]any), vs[1].(map[string]any)
+	if v1["porNome"] != "Ana" || v1["porSub"] != "" {
+		t.Errorf("a v1 traz quem criou, sem porSub: %v", v1)
+	}
+	if v2["porNome"] != "Cicero" || v2["porSub"] != "own" {
+		t.Errorf("a v2 continua sendo de quem alterou: %v", v2)
+	}
+
+	// sem criadoPor nao ha a quem atribuir
+	editarTx(t, "own", "idlegado", dataLegado, `{"descricao":"x"}`)
+	c, d = versoesApi(t, "own", "idlegado", nil)
+	esperar(t, "versoes do legado", c, 200)
+	vs = d["versoes"].([]any)
+	if v1 := vs[len(vs)-1].(map[string]any); v1["porNome"] != "" || v1["porSub"] != "" {
+		t.Errorf("sem criadoPor, a v1 segue sem autor: %v", v1)
+	}
+}
+
 // F2-T13
 func TestRestaurarVersaoAntigaGravaVersaoNovaEPreservaOCriador(t *testing.T) {
 	f := cenario(t)
