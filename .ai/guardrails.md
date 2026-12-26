@@ -76,6 +76,7 @@ e para ajustes em telas que já existem.
     de cada mês (só o valor, com sinal e cor); total da lista no Histórico à direita do contador (soma de renda
     menos gasto do que está exibido; **retirado até o item 42**); linhas de pelo menos 56 px; excluir e salvar uma edição pedem confirmação e
     depois mostram um aviso de 6 s com Desfazer (padrão 11b, provisório até o histórico de versões).
+  - **Data e hora** (demo `demo-lancar-v14-data.html`, 2026-12-26): sempre `dd/mm/aaaa hh:mm`, escrita pelo app (`web/js/data-hora.js`), nunca pelo idioma do navegador; campo novo chama `DataHora.ligar`.
   - **Lançar** (demo `demo-lancar-layout.html`): valor grande primeiro, Data/Banco/Status com seletor nativo, Tags em janela de baixo e Salvar fixo no celular; IA e Tags à direita no computador; Transferência é um modo no topo.
   - **Histórico** (demos `demo-historico-layout.html` e `demo-historico-periodo.html`): período 30d · 90d · 180d · 📅 (um mês) no topo, abrindo em 30d; busca só no que está marcado, com "Buscar em tudo" e aviso; Filtros numa janela com fichas; linha como a de Futuros agrupada por dia (por mês, com soma, na busca e na tabela de períodos longos); nota só em ícone e tags em uma linha.
   - **Configurações** (demo `demo-configuracoes.html`, antes aba Importar, só do dono): três seções recolhidas, Cartão de crédito (fechamentos da planilha), Importar (planilha, colar dados, backup) e Exportar; a aba Cartão de crédito não guarda aviso do que saiu.
