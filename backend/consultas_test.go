@@ -324,7 +324,7 @@ func TestConsultaOutroEspacoOuInexistenteE404(t *testing.T) { // C-T16, C-T17
 		{"POST", "spaces/s1/consultas/naoexiste/restaurar", ""},
 	} {
 		sub := "estranho"
-		if strings.Contains(rota.p, "s1") {
+		if strings.HasPrefix(rota.p, "spaces/s1/") {
 			sub = "own"
 		}
 		c, _ := chamar(t, sub, rota.m, rota.p, nil, rota.corpo)
