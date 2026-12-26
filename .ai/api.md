@@ -1,6 +1,6 @@
 # API: índice das rotas
 
-O que a API tem **hoje**, uma linha por rota. Não há API Gateway nem documento central, e o contrato de cada rota (corpo, resposta, todos os status) vive na seção **"API"** do `spec.md` da feature que a criou (regra do [`guardrails.md`](guardrails.md)). Este arquivo é o **índice**: diz que rotas existem, a ação de cada uma em `backend/auth/authz.go`, quem pode chamar e onde está o contrato.
+O que a API tem **hoje**, uma linha por rota. Não há API Gateway nem documento central, e o contrato de cada rota (corpo, resposta, todos os status) vive na seção **"API"** da história que a criou (ou do `spec.md`, nas features antigas) (regra do [`guardrails.md`](guardrails.md)). Este arquivo é o **índice**: diz que rotas existem, a ação de cada uma em `backend/auth/authz.go`, quem pode chamar e onde está o contrato.
 
 **Não é escrito de memória:** o teste `backend/api_doc_test.go` lê este arquivo e o compara com o código. Rota que o código reconhece e não está aqui, linha que o código não reconhece, ação diferente ou decisão de papel diferente de `auth.Permitido` **falham o `go test ./...`** (e, por isso, o CI e o deploy).
 
@@ -19,7 +19,7 @@ Rota de espaço (`/spaces/{sid}/...`) também exige vínculo da pessoa com o esp
 ## Como este índice se mantém
 
 - **Rota nova, mudada ou removida:** o PR altera `auth/authz.go` (ou `roteador.go`), o teste de `authz_test.go` **e** uma linha aqui. Rodar `go test ./...` na pasta `backend/`: se faltar linha, a mensagem do teste traz a linha pronta para colar (ajuste os `{nomes}` e a coluna Spec).
-- **Spec da feature:** a rota nova ganha a seção "API" no `spec.md` (guardrails); a coluna Spec aponta para ele.
+- **História da feature:** a rota nova ganha a seção "API" na história (guardrails); a coluna Spec aponta para ela (`historias/<assunto>.md`).
 - **Papel mudou:** atualizar a linha **e** a tabela de ações de [`security.md`](security.md) na mesma entrega (já era a regra).
 - O teste só enxerga o que o roteamento compara com literais (`rest[0] == "tx"`, `switch p[2]`, as chaves de `cfgNomes`). Quem introduzir outro jeito de classificar rota (prefixo, regex, tabela) estende o colhedor de literais do teste no mesmo PR.
 
