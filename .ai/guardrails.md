@@ -26,7 +26,7 @@ Referência: [`arquitetura.md`](arquitetura.md) (decisões de 2026-10-10).
   Código novo entra na pasta da sua responsabilidade; o que ainda está na raiz migra por fatia (item 32).
 - **Não crie, renomeie nem remova chave ou campo no DynamoDB sem discutir com o dono.** Cada campo (como
   `faturaAjuste`) carrega uma decisão que não é óbvia no código. **A conversa começa por quatro perguntas, e as
-  respostas vão por escrito no `plan.md` da feature, numa tabela de padrões de acesso, antes de qualquer código:**
+  respostas vão por escrito na história, numa tabela de padrões de acesso, antes de qualquer código:**
   1. **Já existe?** O dado é uma variação de algo que o projeto já guarda? Um aviso é um item de `AVISOS#`; uma
      recorrência é um lançamento comum com data futura. Chave nova só se a resposta for "não existe", dita com o
      que foi procurado.
@@ -111,26 +111,33 @@ e para ajustes em telas que já existem.
 - A grande mudança de UX/UI prevista (item 21) segue a mesma regra, tela por tela. O Figma é a ferramenta do time de
   design; o conector ainda não está autorizado nesta conta.
 
-## Roteiros (intent, plan e spec)
-- **Premissas escondidas (2026-11-03, obrigatório antes de pedir a aprovação do roteiro):** todo `plan.md` tem uma seção **Premissas** e todo `spec.md`
-  uma regra para cada uma. Uma premissa é qualquer regra que **só funciona por causa de outra tela, campo ou regra** (esconder um controle por data ou
-  por papel, preencher um valor por padrão, herdar um campo, depender da ordem de duas chamadas). Quem escreve o roteiro **não revisa o próprio roteiro**:
-  um agente independente (subagente ou outra sessão, sem o contexto de quem escreveu) lê o `spec.md` **e o código** e responde por escrito a uma pergunta:
-  *"que regra desta feature só funciona por causa de outra, e o que acontece se essa outra deixar de valer?"*. A resposta entra no `plan.md`, mesmo que seja
-  "nenhuma", e o dono a vê junto com o roteiro.
+## Histórias
+- **O desenvolvimento parte de uma história (substitui `intent`, `plan` e `spec`).** Uma história é **um arquivo só**, `.ai/historias/<assunto>.md`, que dá a quem desenvolve condições de fazer o trabalho
+  sem outro documento de planejamento e sem a conversa que a originou. Não há pasta por feature nem README. História que chegue de fora (colada ou de outra ferramenta) é gravada ali antes do código.
+- **O que ela precisa conter** (o formato é livre): o que fazer e por quê; critérios de aceite, com os erros; como está hoje (arquivos e funções envolvidos); o contrato das rotas; dados e privacidade; regras e
+  decisões que valem para ela, **escritas nela** (um link não basta); o que fica de fora; premissas; testes.
+- **Antes de codar:** a história é aprovada pelo dono. Se faltar algo para implementar, **pergunte** e escreva a resposta na história, em vez de decidir sozinho.
+- **Uma história pode ter vários PRs** (documentos, a feature, outras implementações). O número de PRs não obriga a dividir a história; em cada PR vale a regra do Git, um assunto por branch e por PR.
+- **As specs antigas** (`.ai/specs/`) ficam como registro e continuam valendo para o que já foi feito. Feature nova não ganha spec. História que muda uma regra de spec antiga diz qual.
+- **Premissas escondidas (2026-11-03, obrigatório antes de pedir a aprovação da história):** toda história tem uma seção **Premissas**, com a regra de cada uma.
+  Uma premissa é qualquer regra que **só funciona por causa de outra tela, campo ou regra** (esconder um controle por data ou por papel, preencher um valor por padrão, herdar um campo, depender da ordem
+  de duas chamadas).
+  **Revisão por agente independente: pergunte ao dono, em cada história, antes de pedir a aprovação.** Em muitas ela é desnecessária, em outras é muito importante; a IA diz o que recomenda e por quê, e o dono decide.
+  Se ele pedir, quem escreveu a história **não a revisa**: um subagente ou outra sessão, sem o contexto de quem escreveu, lê a história **e o código** e responde por escrito a uma pergunta:
+  *"que regra desta história só funciona por causa de outra, e o que acontece se essa outra deixar de valer?"*. A resposta entra na história, mesmo que seja "nenhuma"; se o dono dispensar, a história registra a dispensa.
 - **A mesma pergunta ao contrário, antes de mudar uma tela existente:** se a mudança **esconde, limita ou preenche** algo (regra de data, de papel, de modo, valor
   padrão), pergunte *"que outra feature contava com isso?"* e leia o código do servidor que recebe o campo, não só o da tela. Se achar uma dependência que
-  ninguém registrou, **avise o dono antes de seguir** e anote no roteiro da feature que dependia.
+  ninguém registrou, **avise o dono antes de seguir** e anote na história (ou na spec antiga) da feature que dependia.
 - Origem: o Recorrente do Lançar (item 51) herda o aviso do lançamento original para a primeira cópia (`CopiaDeRecorrencia`, R5 e R17 do spec), o que só era
   inofensivo porque o Lançar escondia o aviso quando a data não era futura. A dependência não estava escrita em lugar nenhum e só apareceu quando a tela
   Repetir única (itens 47 e 42) removeu essa regra de esconder. **Resolvido em 2026-12-23** (`specs/repetir-lancar/`): o servidor descarta o aviso de todo
   lançamento criado que não é previsto (S1) e passa o aviso pedido à primeira cópia da recorrência (S2); a tela não decide mais isso.
-- **Seção API no `spec.md` (2026-11-19, obrigatório):** todo `spec.md` de uma feature que **cria, muda ou remove uma rota** nasce com uma seção **"API"** (antes de "Testes"), que é a
-  prova das rotas: não há gateway nem documento central, então o contrato de cada rota vive no spec da feature que a criou. Uma linha por rota, no estilo `POST /caminho  { corpo }  -> 200 { ... } | 400 | 403`, com
+- **Seção API na história (2026-11-19, obrigatório):** toda história que **cria, muda ou remove uma rota** tem uma seção **"API"** (antes de "Testes"), que é a
+  prova das rotas: não há gateway nem documento central, então o contrato de cada rota vive na história (ou spec antiga) que a criou. Uma linha por rota, no estilo `POST /caminho  { corpo }  -> 200 { ... } | 400 | 403`, com
   **método, caminho, corpo, resposta e todos os status que ela pode devolver**, mais, abaixo do bloco, **a ação em `auth/authz.go`** (ou, se a rota for pública, o motivo e onde ela é reconhecida), **quem pode
-  chamar** e **o rótulo no log**. O `sub` vem do token, nunca do corpo. O `plan.md` aponta para essa seção. Os testes do spec cobrem cada status listado, e o PR confere que o código bate com o que a seção diz.
-  Modelo: [`specs/mfa-opcional/spec.md`](specs/mfa-opcional/spec.md), seção "API". Feature sem rota nova escreve "API: sem rotas novas".
-  **Índice único (2026-11-19, aprovado pelo dono):** toda rota criada, mudada ou removida também muda uma linha de [`api.md`](api.md), o índice das rotas de hoje (ação, owner, member, token e a spec de origem). O teste `backend/api_doc_test.go` compara o índice com o código e **falha o `go test ./...`** se uma rota existir sem linha, se a linha não existir no código ou se a ação ou a decisão de papel divergirem de `auth.Permitido`. Desenho e limites: [`bmad/api-indice/`](bmad/api-indice/README.md).
+  chamar** e **o rótulo no log**. O `sub` vem do token, nunca do corpo. Os testes da história cobrem cada status listado, e o PR confere que o código bate com o que a seção diz.
+  Modelo: [`specs/mfa-opcional/spec.md`](specs/mfa-opcional/spec.md), seção "API". História sem rota nova escreve "API: sem rotas novas".
+  **Índice único (2026-11-19, aprovado pelo dono):** toda rota criada, mudada ou removida também muda uma linha de [`api.md`](api.md), o índice das rotas de hoje (ação, owner, member, token e o documento de origem). O teste `backend/api_doc_test.go` compara o índice com o código e **falha o `go test ./...`** se uma rota existir sem linha, se a linha não existir no código ou se a ação ou a decisão de papel divergirem de `auth.Permitido`. Desenho e limites: [`bmad/api-indice/`](bmad/api-indice/README.md).
 
 ## Git
 - Rode `git branch --show-current` antes de commitar e use `git push origin <branch>` com o nome da branch. Não commite

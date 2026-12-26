@@ -8,7 +8,7 @@ feito e ideias).
 | [`guardrails.md`](guardrails.md) | Regras que valem para toda tarefa (arquitetura, telas, git, segurança, testes) |
 | [`arquitetura.md`](arquitetura.md) | Camadas, regras no servidor, histórico imutável, domínio do cartão |
 | [`security.md`](security.md) | Autenticação, papéis e permissões, dados, segredos, infraestrutura e pontos em aberto |
-| [`api.md`](api.md) | Índice das rotas de hoje, uma linha por rota (ação, owner, member, token e a spec de origem); o teste `backend/api_doc_test.go` o compara com o código e falha o `go test ./...` se divergirem. Desenho: [`bmad/api-indice/`](bmad/api-indice/README.md) |
+| [`api.md`](api.md) | Índice das rotas de hoje, uma linha por rota (ação, owner, member, token e a história ou spec de origem); o teste `backend/api_doc_test.go` o compara com o código e falha o `go test ./...` se divergirem. Desenho: [`bmad/api-indice/`](bmad/api-indice/README.md) |
 | [`privacidade-e-cifragem.md`](privacidade-e-cifragem.md) | Ideia para o futuro: cifrar os valores no DynamoDB (envelope encryption com KMS) para que nenhuma pessoa os veja ao consultar o banco; o service continua decifrando e calculando (nada decidido) |
 | [`decisoes.md`](decisoes.md) | Decisões de produto fechadas e descartadas |
 | [`bmad/`](bmad/README.md) | Documentos aprovados que os agentes do metodo-ai (BMad) produziram para este projeto, como as premissas de arquitetura; `guardrails.md`, `arquitetura.md` e `decisoes.md` prevalecem |
@@ -70,6 +70,7 @@ feito e ideias).
 | [`specs/meios-de-pagamento/`](specs/meios-de-pagamento/intent.md) | Intent, plan e spec do item 43: o dono desativa um meio a partir de uma data (`ativoAte` em `CFG#LISTAS`) e remove só o que nunca foi usado, conferido pelo servidor ao clicar (aprovado em 2026-11-03; concluído em 2026-11-03) |
 | [`demos/demo-repetir-v2-seletor.html`](demos/demo-repetir-v2-seletor.html), [`demo-lancar-v3-repetir`](demos/demo-lancar-v3-repetir.html), [`demo-historico-v2-repetir`](demos/demo-historico-v2-repetir.html) | **Exploração** de 2026-11-03 (**não aprovada como padrão**) da tela Repetir única: seletor Só este · N vezes · Recorrente, linha Repetir no Lançar e botão Repetir no Histórico. Não cobre Estender, Parar recorrência, lote, edição, cópia nem Cartão (itens 47 e 42; ver `specs/repetir-unificado/`) |
 | [`specs/repetir-unificado/`](specs/repetir-unificado/intent.md) | Intent, inventário (13 pontos de entrada, 7 modos e 10 premissas escondidas), plan e spec do item 47: trilha A, tirar a duplicação sem mudar o que se vê; trilha B, redesenhar depois das decisões do dono (rascunho, nada implementado) |
-| `specs/<feature>/{intent,plan,spec}.md` | O que, como e o roteiro de cada feature |
+| `historias/<assunto>.md` | Uma história por arquivo, completa por si: é o que se implementa (regra em `guardrails.md`, "Histórias") |
+| `specs/<feature>/{intent,plan,spec}.md` | Formato anterior: registro das features já feitas |
 
 A coleção do Postman continua em `docs/postman/`, porque é ferramenta de teste da API, não contexto para a IA.
