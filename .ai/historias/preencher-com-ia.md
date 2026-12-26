@@ -3,6 +3,13 @@
 **Estado:** rascunho em conversa (2026-12-26). **Não aprovada: nada vai para o código.** Item 15 do `BACKLOG.md`.
 Marcas usadas: **[decidido]** o dono disse; **[proposta]** sugestão da IA, sem resposta do dono.
 
+## Leia antes: esta história é um ponto de partida
+
+**[decidido]** Só o uso real, em produção, vai mostrar se o desenho funciona. **As premissas, as regras e até o que está
+marcado como [decidido] podem mudar** depois disso, e ajustes são esperados. "Está na história" não é argumento contra um
+pedido do dono: se o pedido e a história divergirem, **vale o pedido**, e a história é atualizada no mesmo PR. Quem testa
+em produção é o dono, pelo app (a IA não acessa produção).
+
 ## O que e por quê
 
 A pessoa tira uma foto da nota (ou escreve uma frase, ou as duas), o app preenche o formulário do Lançar, ela confere,
@@ -77,7 +84,7 @@ Você transforma uma nota fiscal, uma frase, ou as duas, em UM lançamento finan
 **O nome do mercado fica no título [decidido].** Sem campo novo: a descrição do lançamento é o que reconhece o mercado
 na ida seguinte.
 
-**[proposta]** A nota costuma imprimir mais que o título ("SUPERMERCADO EXEMPLO LTDA" para o título "Exemplo"). O servidor
+**[proposta, a confirmar no uso]** A nota costuma imprimir mais que o título ("SUPERMERCADO EXEMPLO LTDA" para o título "Exemplo"). O servidor
 casa pelas palavras do título contidas no nome lido, sem acento nem maiúsculas, ignorando "supermercado", "ltda" e afins.
 Apelido sem palavra em comum não casa: a pessoa escolhe em **Usar um anterior**.
 
@@ -108,8 +115,8 @@ POST /spaces/{sid}/ia/preencher  { texto?, imagem?: {tipo, base64}, agora }
 | Como cresce e como sai | Nada é gravado. A leitura tem teto fixo |
 | Precedente | A rotina de combos lê os lançamentos mais recentes (item 57) |
 
-A tabela tem 5 RCU. Estimativa, não medida: 500 lançamentos custam perto de 25 RCU por uso. **Medir no `dev` antes de
-aprovar o teto.** Compra anterior fora do teto não é achada.
+A tabela tem 5 RCU. Estimativa, não medida: 500 lançamentos custam perto de 25 RCU por uso. **O teto se ajusta com o
+uso em produção.** Compra anterior fora do teto não é achada.
 
 **Exceções à privacidade por padrão (`AGENTS.md`), a registrar:**
 
@@ -126,8 +133,8 @@ aprovar o teto.** Compra anterior fora do teto não é achada.
 
 ## Custo e limites
 
-- **[proposta]** O modelo mais barato da Anthropic que ler bem as notas. Estimativa: menos de US$ 1 a cada mil fotos. Antes de fixar, testar a leitura com notas
-  reais do dono no `dev` (nunca no git).
+- **[proposta]** O modelo mais barato da Anthropic que ler bem as notas. Estimativa: menos de US$ 1 a cada mil fotos. A qualidade da leitura só se conhece com o
+  uso em produção, com as notas do dono (nunca no git); o modelo pode ser trocado.
 - A chave é do console da Anthropic, cobrada à parte; o dono cria e grava no SSM por script, um por ambiente.
 - **[proposta]** Limite por pessoa em memória (como os outros limites) e teto de gasto mensal no console. O limite em
   memória é de melhor esforço; um limite exato pede dado novo no DynamoDB.
@@ -155,6 +162,8 @@ foto; ler o QR code da nota; voz.
 
 ## Premissas
 
+São as apostas de partida, sujeitas a mudar com o uso real.
+
 | Premissa | Se deixar de valer |
 |---|---|
 | O título leva o nome do estabelecimento | Se a pessoa trocar por um apelido sem palavra em comum, a próxima ida não é reconhecida |
@@ -173,7 +182,6 @@ por causa da privacidade e do custo.
 
 ## A conversar
 
-1. Vale a proposta de casar o título pelas palavras contidas no nome impresso?
-2. Os itens vão todos para a Nota ou só um resumo?
-3. A foto e a frase saem juntas na primeira entrega, ou a frase primeiro?
-4. As demais marcas **[proposta]** acima.
+1. Os itens vão todos para a Nota ou só um resumo?
+2. A foto e a frase saem juntas na primeira entrega, ou a frase primeiro?
+3. As demais marcas **[proposta]** acima.
