@@ -1334,6 +1334,7 @@ function atualizarLancarExtras(){
     : '';
   const r = document.getElementById('barraResumo'), num = lerValorForm(), ds = document.getElementById('fDesc').value.trim();
   if(!Number.isFinite(num) || !ds){ r.textContent = 'Preencha valor e descrição.'; return; }
+  if(!f.value){ r.textContent = 'Preencha a data e a hora.'; return; }
   const sel = id=>{ const s = document.getElementById(id); return s.selectedOptions[0] ? s.selectedOptions[0].textContent : ''; };
   const saida = document.getElementById('fTipo').value === 'saida';
   const n = tagsSelecionadas.size;
@@ -1403,6 +1404,7 @@ function ligarLancar(){
   vi.addEventListener('input', ()=>{ const l = limparDigitacaoValor(vi.value); if(l !== vi.value) vi.value = l; atualizarLancarExtras(); });
   vi.addEventListener('focus', ()=>{ vi.value = vi.value.replace(/\./g,''); setTimeout(()=>vi.select()); });
   vi.addEventListener('blur', ()=>{ const n = valorNum(vi.value); vi.value = fmtValorCampo(n); atualizarLancarExtras(); });
+  DataHora.ligar(document.getElementById('fData'));
   document.getElementById('dtAtalhos').addEventListener('click', e=>{ const b = e.target.closest('[data-atalho]'); if(b) atalhoData(b.dataset.atalho); });
   ['fData','fDesc','fBanco','fStatus'].forEach(id=>{
     document.getElementById(id).addEventListener('input', atualizarLancarExtras);
@@ -1504,6 +1506,7 @@ function setupHandlers(){
   document.getElementById('btnCancelarEdicao').onclick = ()=>{ if(formularioSujo()) perguntarDescartarEdicao(); else cancelarEdicao(); };
   document.getElementById('btnLimpar').onclick = limparFormulario;
   document.getElementById('btnTransferir').onclick = registrarTransferencia;
+  DataHora.ligar(document.getElementById('tData'));
   document.getElementById('tData').value = nowLocalInput();
 }
 
@@ -1568,6 +1571,8 @@ async function salvarLancamentoInterno(){
   const valor = lerValorForm();
   // zero (lançamento só de nota) e negativo (estorno/reembolso) são aceitos de propósito
   if(!Number.isFinite(valor)){ await avisar("Informe um valor válido."); return; }
+  // texto que nao e data deixa o campo sem valor (js/data-hora.js): avisa em vez de gravar outra data
+  if(!document.getElementById('fData').value){ await avisar('Informe a data e a hora (dd/mm/aaaa hh:mm).'); return; }
   const tags = [...tagsSelecionadas];
   await garantirTags(tags);
   const statusEscolhido = document.getElementById('fStatus').value;
@@ -1745,6 +1750,7 @@ async function registrarTransferenciaInterno(){
   const destino = document.getElementById('tBancoDestino').value;
   const valor = parseFloat(document.getElementById('tValor').value);
   if(!origem || !destino || origem===destino || !valor || valor<=0){ await avisar("Confira os meios de pagamento e o valor."); return; }
+  if(DataHora.invalida(document.getElementById('tData'))){ await avisar('Informe a data e a hora (dd/mm/aaaa hh:mm).'); return; }
   // data e hora escolhidas pela pessoa (datetime-local); vazio vale agora. O servidor cria as duas pontas, numa transacao so.
   const quando = new Date(document.getElementById('tData').value || nowLocalInput()).toISOString();
   await db.transferir(origem, destino, valor, quando);
@@ -2477,6 +2483,7 @@ function pedirPagamentoFatura(f){
     document.getElementById('modalBotoes').innerHTML = '<button class="ghost" id="modalCancelar">Cancelar</button><button class="primary" id="modalConfirmar">Confirmar</button>';
     document.getElementById('modalOverlay').classList.remove('hidden');
     const fechar = (v)=>{ document.getElementById('modalOverlay').classList.add('hidden'); document.getElementById('modalExtra').innerHTML = ''; resolve(v); };
+    DataHora.ligar(document.getElementById('pfData'));
     document.getElementById('pfData').addEventListener('change', async ()=>{
       const dia = document.getElementById('pfData').value;
       if(!dia) return;
@@ -2544,6 +2551,7 @@ function pedirConfirmacaoPrevisto(l){
     document.getElementById('modalBotoes').innerHTML = '<button class="ghost" id="modalCancelar">Cancelar</button><button class="primary" id="modalConfirmar">Confirmar</button>';
     document.getElementById('modalOverlay').classList.remove('hidden');
     const fechar = (v)=>{ document.getElementById('modalOverlay').classList.add('hidden'); document.getElementById('modalExtra').innerHTML = ''; resolve(v); };
+    DataHora.ligar(document.getElementById('cpData'));
     document.getElementById('cpData').addEventListener('change', async ()=>{
       const dia = document.getElementById('cpData').value;
       if(!dia) return;
