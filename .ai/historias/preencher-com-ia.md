@@ -1,6 +1,6 @@
 # História: Preencher com IA (foto da nota ou frase)
 
-**Estado:** rascunho em conversa (2026-12-26). **Não aprovada: nada vai para o código.** Item 15 do `BACKLOG.md`.
+**Estado:** rascunho em conversa (2026-12-26); **a demo foi aprovada em 2026-12-27, a história ainda não: nada vai para o código.** Item 15 do `BACKLOG.md`.
 Marcas usadas: **[decidido]** o dono disse; **[proposta]** sugestão da IA, sem resposta do dono.
 
 ## Leia antes: esta história é um ponto de partida
@@ -163,8 +163,9 @@ uso em produção.** Compra anterior fora do teto não é achada.
 
 ## Tela
 
-**Demo aprovada antes do código**, a partir de `demo-lancar-v14-data`: foto e texto, aceite, carregando, "Baseado em",
-troca de candidato, Usar um anterior, erros. Celular e computador, temas claro e escuro.
+**Demo aprovada em 2026-12-27:** [`demo-lancar-v15-ia`](../demos/demo-lancar-v15-ia.html). O que ela fixa além das regras:
+**Usar um anterior** fica fora do cartão da IA, porque funciona sem ela; o "Baseado em" tem **Trocar** e **Desfazer**. O
+texto do aceite ainda não diz o prazo de retenção da imagem pela Anthropic: conferir antes do código.
 
 ## Fora
 
