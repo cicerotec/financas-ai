@@ -461,6 +461,9 @@ DynamoDB sem discutir com o dono.**
   **Junto, o mesmo ponto da tela (achado em 2026-12-27):** com a busca rodando, a tela mostra o resultado anterior, inclusive "Nenhum lançamento encontrado", embaixo de "Varrendo..." (`buscar()` em
   `web/busca.js` só muda o estado depois da varredura; o commit `2721ba0` cobriu só a carga inicial). Pela leitura do código, ainda não reproduzido: o Enter e o "Buscar em tudo" disparam outra varredura
   em paralelo, e tirar a ficha da busca no meio não a cancela. **Antes de qualquer código:** história e demo (celular primeiro), partindo da última versão do Histórico e de Futuros.
+  **Botão Atualizar (pedido do dono, 2026-12-27):** ao sair da tela e voltar, a busca continua (isso se mantém, é útil), mas falta um jeito de refazer tudo. Usar **o mesmo ícone de atualizar de Saldos e Cartão de crédito**,
+  no Histórico e em Futuros: um toque **volta ao padrão** (sem busca e sem filtros, período e ordem iniciais) e lê os dados de novo, como o puxar para baixo no celular, mas só daquela tela. **Custo:** cada toque
+  relê os lançamentos, então o botão fica desativado enquanto carrega. Ele também serve para recomeçar a busca (o "Nova busca" acima). O lugar do botão é decidido na demo.
 - 30. [x] <a id="item-30"></a>**Formulário de Lançar no padrão de telas** (concluído; confirmado pelo dono em 2026-10-26): hoje o Lançar ainda mostra à vista os controles antigos de
   aviso e de repetição (17 controles, pouco usáveis no celular). Passar "Repetir" e "Avisar" para linhas-resumo que
   abrem as telas cheias do Prever (a lógica e os componentes já existem em `web/index.html`, bloco "Prever e Estender").
