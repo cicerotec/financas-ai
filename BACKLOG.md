@@ -31,6 +31,7 @@ Só o que ainda não foi feito, na ordem de prioridade (**[Agora]**, depois **[P
 com o salto para o registro real. **Ao concluir um item, marque `[x]` no registro e tire a linha daqui.** Bugs
 pendentes: nenhum.
 
+- [\[UX/UI\] - 67 - **\[Agora\] Buscar dentro do resultado da busca (Histórico e Futuros):**](#item-67)
 - [\[Infra\] - 65 - **\[Próximo\] App multiusuário (proteção antes de abrir, cadastro com convite, espaço próprio, isolamento):**](#item-65)
 - [\[UX/UI\] - 42 - **\[Próximo\] Filtro único (tags, bancos, status e combos) e lista da consulta da Tendências:**](#item-42)
 - [\[UX/UI\] - 47 - **\[Próximo\] Tela de aviso como componente reutilizável:**](#item-47)
@@ -451,6 +452,15 @@ DynamoDB sem discutir com o dono.**
 - 20. [ ] <a id="item-20"></a>**[Depois] Ideias** (seção no fim deste arquivo).
 
 ### UX/UI (usabilidade do que já existe)
+- 67. [ ] <a id="item-67"></a>**[Agora] Buscar dentro do resultado da busca (refinar), no Histórico e em Futuros (2026-12-27, pedido do dono; só registrado, sem demo nem história):**
+  hoje a busca guarda **um termo só**: a nova substitui a anterior, e o texto casa só em sequência, então não há como achar "ifood" e, **dentro do resultado**, procurar "king" (só os Filtros de forma de pagamento,
+  meio e tags combinam com a busca). A ideia é buscar no resultado anterior, quantas vezes quiser, como na busca da AWS, para achar o que não se sabe exatamente como foi registrado.
+  **Proposta a validar na demo:** depois da primeira busca o campo diz "Buscar nestes resultados"; cada termo vira uma ficha com × e a lista mostra o que tem **todos**, em qualquer ordem. Tirar um
+  refinamento volta na hora; tirar o primeiro termo exige varrer de novo; trocar o período ou "Buscar em tudo" mantém todos os termos. Refinar é em memória (nenhuma leitura a mais, sem mudar o backend).
+  **O que se perde:** digitar outra palavra deixa de começar uma busca nova, então precisa de um "Nova busca" à vista. Não corrige grafia ("burguer" não acha "Burger").
+  **Junto, o mesmo ponto da tela (achado em 2026-12-27):** com a busca rodando, a tela mostra o resultado anterior, inclusive "Nenhum lançamento encontrado", embaixo de "Varrendo..." (`buscar()` em
+  `web/busca.js` só muda o estado depois da varredura; o commit `2721ba0` cobriu só a carga inicial). Pela leitura do código, ainda não reproduzido: o Enter e o "Buscar em tudo" disparam outra varredura
+  em paralelo, e tirar a ficha da busca no meio não a cancela. **Antes de qualquer código:** história e demo (celular primeiro), partindo da última versão do Histórico e de Futuros.
 - 30. [x] <a id="item-30"></a>**Formulário de Lançar no padrão de telas** (concluído; confirmado pelo dono em 2026-10-26): hoje o Lançar ainda mostra à vista os controles antigos de
   aviso e de repetição (17 controles, pouco usáveis no celular). Passar "Repetir" e "Avisar" para linhas-resumo que
   abrem as telas cheias do Prever (a lógica e os componentes já existem em `web/index.html`, bloco "Prever e Estender").
