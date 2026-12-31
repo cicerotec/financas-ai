@@ -33,6 +33,7 @@ pendentes: nenhum.
 
 - [\[Backend\] - 15 - **\[Agora\] IA ("Preencher com IA"):**](#item-15)
 - [\[UX/UI\] - 67 - **\[Agora\] Buscar dentro do resultado da busca (Histórico e Futuros):**](#item-67)
+- [\[UX/UI\] - 68 - **\[Agora\] "Dono" passa a se chamar "Gestor" na tela:**](#item-68)
 - [\[Infra\] - 65 - **\[Próximo\] App multiusuário (proteção antes de abrir, cadastro com convite, espaço próprio, isolamento):**](#item-65)
 - [\[UX/UI\] - 42 - **\[Próximo\] Filtro único (tags, bancos, status e combos) e lista da consulta da Tendências:**](#item-42)
 - [\[UX/UI\] - 47 - **\[Próximo\] Tela de aviso como componente reutilizável:**](#item-47)
@@ -461,6 +462,13 @@ DynamoDB sem discutir com o dono.**
   **Junto, o mesmo ponto da tela (achado em 2026-12-27):** com a busca rodando, a tela mostra o resultado anterior, inclusive "Nenhum lançamento encontrado", embaixo de "Varrendo..." (`buscar()` em
   `web/busca.js` só muda o estado depois da varredura; o commit `2721ba0` cobriu só a carga inicial). Pela leitura do código, ainda não reproduzido: o Enter e o "Buscar em tudo" disparam outra varredura
   em paralelo, e tirar a ficha da busca no meio não a cancela. **Antes de qualquer código:** história e demo (celular primeiro), partindo da última versão do Histórico e de Futuros.
+  **Botão Atualizar (pedido do dono, 2026-12-27):** ao sair da tela e voltar, a busca continua (isso se mantém, é útil), mas falta um jeito de refazer tudo. Usar **o mesmo ícone de atualizar de Saldos e Cartão de crédito**,
+  no Histórico e em Futuros: um toque **volta ao padrão** (sem busca e sem filtros, período e ordem iniciais) e lê os dados de novo, como o puxar para baixo no celular, mas só daquela tela. **Custo:** cada toque
+  relê os lançamentos, então o botão fica desativado enquanto carrega. Ele também serve para recomeçar a busca (o "Nova busca" acima). O lugar do botão é decidido na demo.
+- 68. [ ] <a id="item-68"></a>**[Agora] "Dono" passa a se chamar "Gestor" na tela (2026-12-31, decidido pelo dono; só registrado, sem demo nem história):**
+  "dono" soa estranho como nome do papel; o par passa a ser **Gestor** e **Membro**. **Só o texto visível muda** (como em "meio de pagamento"): o papel no menu da conta (`web/js/usuario.js`), as frases das consultas salvas da Tendências
+  e as mensagens do servidor que citam o dono; `owner` e `member` continuam no código, na API e no DynamoDB, sem migração. "Administrador" fica livre para um papel futuro, ainda não decidido (inclusive o que ele pode ver).
+  **Antes de qualquer código:** história e demo, levantando todas as frases.
 - 30. [x] <a id="item-30"></a>**Formulário de Lançar no padrão de telas** (concluído; confirmado pelo dono em 2026-10-26): hoje o Lançar ainda mostra à vista os controles antigos de
   aviso e de repetição (17 controles, pouco usáveis no celular). Passar "Repetir" e "Avisar" para linhas-resumo que
   abrem as telas cheias do Prever (a lógica e os componentes já existem em `web/index.html`, bloco "Prever e Estender").
